@@ -6,7 +6,7 @@ import csv
 import math
 import socket
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 import qrcode
@@ -27,7 +27,7 @@ from hub.database import (
     rename_device,
     delete_device
 )
-from hub.overlap import compute_reality
+from hub.overlap import compute_reality, format_duration
 from hub.dashboard import DASHBOARD_HTML
 from hub.network import get_active_lan_ip
 from hub.paths import get_bundle_assets_dir
@@ -418,8 +418,87 @@ def get_reality(date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"
         reality["lan_ip"] = get_lan_ip()
         reality["local_pc_id"] = f"pc_{(socket.gethostname() or 'pc').lower()}"
         return reality
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid date: {str(e)}")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not compute reality metrics: {str(e)}")
+
+
+@app.get("/api/history")
+def get_history(
+    days: int = Query(7, ge=1, le=30),
+    end_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+):
+    """
+    Returns per-day True Combined Exposure, raw sum, and Second-Screening metrics
+    across a rolling window of [1..30] days ending on end_date (defaults to today).
+    """
+    try:
+        if end_date:
+            end_dt = datetime.strptime(end_date, "%Y-%m-%d")
+        else:
+            now = datetime.now()
+            end_dt = datetime(now.year, now.month, now.day)
+
+        date_list = [
+            (end_dt - timedelta(days=offset)).strftime("%Y-%m-%d")
+            for offset in range(days - 1, -1, -1)
+        ]
+
+        all_sessions = get_sessions_for_date_range(
+            start_date=date_list[0],
+            end_date=date_list[-1],
+        )
+
+        history = []
+        for d_str in date_list:
+            day_start_ts, day_end_ts, _ = get_day_boundaries(d_str)
+            day_sessions = [
+                s for s in all_sessions
+                if s["start_ts"] < day_end_ts and s["end_ts"] > day_start_ts
+            ]
+            summary = compute_reality(day_sessions, day_start_ts, day_end_ts, d_str)
+            dt_obj = datetime.strptime(d_str, "%Y-%m-%d")
+            history.append({
+                "date": d_str,
+                "weekday": dt_obj.strftime("%a"),
+                "short_label": dt_obj.strftime("%b %d"),
+                "true_exposure_seconds": summary["true_exposure_seconds"],
+                "true_exposure_formatted": summary["true_exposure_formatted"],
+                "raw_total_seconds": summary["raw_total_seconds"],
+                "raw_total_formatted": summary["raw_total_formatted"],
+                "second_screening_seconds": summary["second_screening_seconds"],
+                "second_screening_formatted": summary["second_screening_formatted"],
+                "ssi_percent": summary["ssi_percent"],
+                "ssi_status": summary["ssi_status"],
+                "ssi_color": summary["ssi_color"],
+                "device_count": summary["device_count"],
+            })
+
+        active_totals = [d["true_exposure_seconds"] for d in history if d["true_exposure_seconds"] > 0]
+        avg_seconds = round(sum(active_totals) / len(active_totals), 1) if active_totals else 0.0
+
+        delta_percent = None
+        if len(history) >= 2:
+            prev_sec = history[-2]["true_exposure_seconds"]
+            curr_sec = history[-1]["true_exposure_seconds"]
+            if prev_sec > 0:
+                delta_percent = round(((curr_sec - prev_sec) / prev_sec) * 100.0, 1)
+
+        return {
+            "days": days,
+            "start_date": date_list[0],
+            "end_date": date_list[-1],
+            "active_day_count": len(active_totals),
+            "average_true_exposure_seconds": avg_seconds,
+            "average_true_exposure_formatted": format_duration(avg_seconds),
+            "delta_percent": delta_percent,
+            "history": history,
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid date: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not compute history metrics: {str(e)}")
 
 
 @app.get("/api/devices")

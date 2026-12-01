@@ -783,6 +783,232 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       line-height: 1.5;
       letter-spacing: 0.2px;
     }
+
+    /* Multi-Day Date Switcher */
+    .date-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 8px 12px;
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .date-nav-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    .date-nav-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .date-nav-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .date-center-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .date-label-btn {
+      background: transparent;
+      border: none;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.15s;
+    }
+
+    .date-label-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .date-today-pill {
+      display: none;
+      background: rgba(10, 132, 255, 0.16);
+      border: 1px solid rgba(10, 132, 255, 0.32);
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .date-today-pill:hover {
+      background: rgba(10, 132, 255, 0.25);
+    }
+
+    /* 7-Day Exposure Trend Card */
+    .history-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .history-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-delta-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .history-bars-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 118px;
+      padding-top: 14px;
+    }
+
+    .history-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      height: 100%;
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 4px 2px;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .history-bar-col:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .history-bar-col.active {
+      background: rgba(10, 132, 255, 0.1);
+      border-color: rgba(10, 132, 255, 0.35);
+    }
+
+    .history-bar-val {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      min-height: 12px;
+    }
+
+    .history-bar-track {
+      flex: 1;
+      width: 100%;
+      max-width: 24px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .history-bar-fill {
+      width: 100%;
+      border-radius: 6px 6px 0 0;
+      background: linear-gradient(180deg, #0A84FF 0%, #BF5AF2 100%);
+      position: relative;
+      transition: height 0.45s var(--ease-spring);
+      min-height: 0;
+    }
+
+    .history-bar-overlap {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 159, 10, 0.9);
+      border-radius: 0;
+    }
+
+    .history-bar-day {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .history-bar-col.active .history-bar-day {
+      color: #FFFFFF;
+    }
+
+    .history-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 8px;
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
   </style>
 </head>
 <body>
@@ -809,6 +1035,25 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           <span id="hubStatusText">Live Sync</span>
         </div>
       </div>
+    </div>
+
+    <!-- 1b. Multi-Day Date Switcher -->
+    <div class="date-nav-bar" id="dateNavBar">
+      <button class="date-nav-btn" id="btnPrevDay" onclick="shiftSelectedDate(-1)" title="Previous day" aria-label="Previous day">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="date-center-group">
+        <button class="date-label-btn" id="dateDisplayBtn" onclick="openDatePicker()" title="Jump to date">Today</button>
+        <input type="date" id="datePickerInput" onchange="onDatePickerChange(this.value)" style="position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;" tabindex="-1">
+        <button class="date-today-pill" id="btnTodayJump" onclick="jumpToToday()">Today</button>
+      </div>
+      <button class="date-nav-btn" id="btnNextDay" onclick="shiftSelectedDate(1)" title="Next day" aria-label="Next day" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
     </div>
 
     <!-- 2. Hero Screen Time Gauge -->
@@ -855,6 +1100,29 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
       <div id="ssiDescription" class="ssi-desc">
         Calculating multi-screen simultaneous exposure...
+      </div>
+    </div>
+
+    <!-- 4b. 7-Day Exposure Trend Card -->
+    <div class="history-card" id="historyTrendCard">
+      <div class="history-header">
+        <div class="ssi-label">7-Day Exposure Trend</div>
+        <div class="history-meta">
+          <span id="historyAvgLabel">Avg: 0m</span>
+          <span id="historyDeltaBadge" class="history-delta-badge" style="display: none;">--</span>
+        </div>
+      </div>
+      <div class="history-bars-grid" id="historyChartBars">
+        <div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: 12px; align-self: center;">
+          Loading 7-day history...
+        </div>
+      </div>
+      <div class="history-legend">
+        <div class="legend-items">
+          <span><span class="legend-dot" style="background: linear-gradient(180deg, #0A84FF, #BF5AF2);"></span>True Exposure</span>
+          <span><span class="legend-dot" style="background: #FF9F0A;"></span>2nd-Screening</span>
+        </div>
+        <span>Click any bar to inspect day</span>
       </div>
     </div>
 
@@ -1019,7 +1287,99 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     let localPcId = "";
     let devicesById = {};
     let latestRealityData = null;
+    let latestHistoryData = null;
     let toastTimer = null;
+
+    function getTodayLocalDateStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    let selectedDate = getTodayLocalDateStr();
+
+    function formatDisplayDateLabel(dateStr) {
+      const today = getTodayLocalDateStr();
+      if (dateStr === today) return "Today";
+      const d = new Date(today + "T00:00:00");
+      d.setDate(d.getDate() - 1);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      if (dateStr === `${y}-${m}-${day}`) return "Yesterday";
+      const parsed = new Date(dateStr + "T00:00:00");
+      return parsed.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    }
+
+    function syncDateNavUI() {
+      const today = getTodayLocalDateStr();
+      const isToday = selectedDate >= today;
+      if (isToday) selectedDate = today;
+
+      const labelBtn = document.getElementById("dateDisplayBtn");
+      const nextBtn = document.getElementById("btnNextDay");
+      const todayPill = document.getElementById("btnTodayJump");
+      const picker = document.getElementById("datePickerInput");
+
+      if (labelBtn) labelBtn.innerText = formatDisplayDateLabel(selectedDate);
+      if (nextBtn) nextBtn.disabled = isToday;
+      if (todayPill) todayPill.style.display = isToday ? "none" : "inline-block";
+      if (picker) {
+        picker.max = today;
+        picker.value = selectedDate;
+      }
+    }
+
+    function shiftSelectedDate(deltaDays) {
+      const today = getTodayLocalDateStr();
+      const d = new Date(selectedDate + "T00:00:00");
+      d.setDate(d.getDate() + deltaDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const nextStr = `${y}-${m}-${day}`;
+      if (nextStr > today) return;
+      selectedDate = nextStr;
+      syncDateNavUI();
+      calculateReality(true);
+    }
+
+    function jumpToToday() {
+      selectedDate = getTodayLocalDateStr();
+      syncDateNavUI();
+      calculateReality(true);
+    }
+
+    function openDatePicker() {
+      const picker = document.getElementById("datePickerInput");
+      if (!picker) return;
+      picker.max = getTodayLocalDateStr();
+      picker.value = selectedDate;
+      if (typeof picker.showPicker === "function") {
+        picker.showPicker();
+      } else {
+        picker.click();
+      }
+    }
+
+    function onDatePickerChange(val) {
+      if (!val) return;
+      const today = getTodayLocalDateStr();
+      selectedDate = val > today ? today : val;
+      syncDateNavUI();
+      calculateReality(true);
+    }
+
+    function selectHistoryDate(dateStr) {
+      if (!dateStr) return;
+      const today = getTodayLocalDateStr();
+      selectedDate = dateStr > today ? today : dateStr;
+      syncDateNavUI();
+      if (latestHistoryData) renderHistoryTrend(latestHistoryData);
+      calculateReality(true);
+    }
 
     const SVG_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#30D158" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
     const SVG_ALERT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF453A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
@@ -1066,6 +1426,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         closeRenameModal();
         closePairingModal();
         closeAddTvModal();
+        closeRealityCardModal();
       }
     });
 
@@ -1080,11 +1441,16 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       }
 
       try {
-        const res = await fetch("/api/reality", { cache: "no-store" });
+        const today = getTodayLocalDateStr();
+        const url = selectedDate === today
+          ? "/api/reality"
+          : `/api/reality?date=${encodeURIComponent(selectedDate)}`;
+        const res = await fetch(url, { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           setHubOnlineState(true);
           renderReality(data);
+          loadHistoryTrend();
         } else {
           setHubOnlineState(false);
           if (!silent) showToast("Unable to read metrics from Reality Hub.", true);
@@ -1099,11 +1465,75 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       }
     }
 
+    async function loadHistoryTrend() {
+      try {
+        const res = await fetch("/api/history?days=7", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        latestHistoryData = data;
+        renderHistoryTrend(data);
+      } catch (e) {}
+    }
+
+    function renderHistoryTrend(data) {
+      const container = document.getElementById("historyChartBars");
+      const avgLabel = document.getElementById("historyAvgLabel");
+      const deltaBadge = document.getElementById("historyDeltaBadge");
+      if (!container) return;
+
+      const items = data.history || [];
+      if (avgLabel) {
+        avgLabel.innerText = `Avg: ${data.average_true_exposure_formatted || "0m"}`;
+      }
+
+      if (deltaBadge) {
+        if (data.delta_percent !== null && data.delta_percent !== undefined) {
+          const sign = data.delta_percent > 0 ? "+" : "";
+          deltaBadge.innerText = `${sign}${data.delta_percent}% vs yesterday`;
+          deltaBadge.style.display = "inline-block";
+          if (data.delta_percent <= 0) {
+            deltaBadge.style.color = "#30D158";
+            deltaBadge.style.background = "rgba(48, 209, 88, 0.14)";
+          } else {
+            deltaBadge.style.color = "#FF9F0A";
+            deltaBadge.style.background = "rgba(255, 159, 10, 0.14)";
+          }
+        } else {
+          deltaBadge.style.display = "none";
+        }
+      }
+
+      const maxSec = Math.max(3600, ...items.map(d => d.true_exposure_seconds || 0));
+
+      container.innerHTML = items.map(day => {
+        const trueSec = day.true_exposure_seconds || 0;
+        const overlapSec = Math.min(trueSec, day.second_screening_seconds || 0);
+        const heightPct = trueSec > 0 ? Math.max(8, Math.round((trueSec / maxSec) * 100)) : 0;
+        const overlapPct = trueSec > 0 ? Math.round((overlapSec / trueSec) * 100) : 0;
+        const isSelected = day.date === selectedDate;
+        const valLabel = trueSec > 0 ? escapeHtml(day.true_exposure_formatted) : "-";
+
+        return `
+          <div class="history-bar-col ${isSelected ? 'active' : ''}" onclick="selectHistoryDate('${escapeHtml(day.date)}')" title="${escapeHtml(day.date)}: ${escapeHtml(day.true_exposure_formatted)}">
+            <div class="history-bar-val">${valLabel}</div>
+            <div class="history-bar-track">
+              <div class="history-bar-fill" style="height: ${heightPct}%;">
+                ${overlapPct > 0 ? `<div class="history-bar-overlap" style="height: ${overlapPct}%;"></div>` : ''}
+              </div>
+            </div>
+            <div class="history-bar-day">${escapeHtml(day.weekday)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderReality(data) {
       latestRealityData = data;
       document.getElementById("heroTime").innerText = data.true_exposure_formatted || "0m";
       const count = data.device_count || 0;
-      document.getElementById("heroSub").innerText = `Interval union across ${count} active device${count === 1 ? '' : 's'} today`;
+      const isToday = (data.date || selectedDate) === getTodayLocalDateStr();
+      const dayPhrase = isToday ? "today" : `on ${formatDisplayDateLabel(data.date || selectedDate)}`;
+      document.getElementById("heroSub").innerText = `Interval union across ${count} active device${count === 1 ? '' : 's'} ${dayPhrase}`;
       document.getElementById("metricRaw").innerText = data.raw_total_formatted || "0m";
       document.getElementById("metricOverlap").innerText = data.second_screening_formatted || "0m";
 
@@ -1475,8 +1905,9 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       ctx.fillText("OmniScreen Reality", rx + 50, ry + 9);
 
       // Date string
-      const now = new Date();
-      const dateStr = now.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "short", day: "numeric" });
+      const data = latestRealityData || {};
+      const targetDateObj = data.date ? new Date(data.date + "T00:00:00") : new Date();
+      const dateStr = targetDateObj.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "short", day: "numeric" });
       ctx.fillStyle = "#8E8E93";
       ctx.font = "500 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       ctx.textAlign = "right";
@@ -1492,7 +1923,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       ctx.stroke();
 
       // 3. Hero True Exposure
-      const data = latestRealityData || {};
       const trueTime = data.true_exposure_formatted || (document.getElementById("heroTime") ? document.getElementById("heroTime").innerText : "0m");
       const rawTime = data.raw_total_formatted || (document.getElementById("metricRaw") ? document.getElementById("metricRaw").innerText : "0m");
       const overlapTime = data.second_screening_formatted || (document.getElementById("metricOverlap") ? document.getElementById("metricOverlap").innerText : "0m");
@@ -1575,8 +2005,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const canvas = document.getElementById("realityCardCanvas");
       if (!canvas) return;
       const link = document.createElement("a");
-      const today = new Date().toISOString().slice(0, 10);
-      link.download = `OmniScreen-Reality-Card-${today}.png`;
+      const targetDate = (latestRealityData && latestRealityData.date) ? latestRealityData.date : getTodayLocalDateStr();
+      link.download = `OmniScreen-Reality-Card-${targetDate}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
       showToast("Reality Card downloaded.");
@@ -1615,6 +2045,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }
 
     // Initial load and silent background refresh
+    syncDateNavUI();
     calculateReality(true);
     loadTvStatus();
     setInterval(() => calculateReality(true), 10000);

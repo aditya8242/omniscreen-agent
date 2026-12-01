@@ -206,3 +206,69 @@ def test_api_reality_card_export_components(client):
     assert "copyRealityCardImage" in html
     assert "OmniScreen-Reality-Card-" in html
 
+
+def test_api_history_and_date_navigation_components(client):
+    """Verify multi-day /api/history aggregation, delta calculation, validation, and UI widgets."""
+    from datetime import datetime, timedelta
+
+    day1_dt = datetime(2026, 11, 18, 10, 0, 0)
+    day2_dt = day1_dt + timedelta(days=1)
+
+    day1_start = day1_dt.timestamp()
+    day2_start = day2_dt.timestamp()
+
+    # Day 1: PC 2 hours + Android 1 hour overlapping = 2h true exposure, 1h overlap
+    assert client.post("/api/sync", json={
+        "device_id": "hist_pc",
+        "device_name": "Workstation",
+        "device_type": "pc",
+        "sessions": [
+            {"start_ts": day1_start, "end_ts": day1_start + 7200.0, "app_name": "VS Code"},
+            {"start_ts": day2_start, "end_ts": day2_start + 3600.0, "app_name": "VS Code"},
+        ]
+    }).status_code == 200
+
+    assert client.post("/api/sync", json={
+        "device_id": "hist_phone",
+        "device_name": "Pixel",
+        "device_type": "android",
+        "sessions": [
+            {"start_ts": day1_start, "end_ts": day1_start + 3600.0, "app_name": "YouTube"},
+        ]
+    }).status_code == 200
+
+    end_date_str = day2_dt.strftime("%Y-%m-%d")
+    res = client.get(f"/api/history?days=7&end_date={end_date_str}")
+    assert res.status_code == 200
+    body = res.json()
+
+    assert body["days"] == 7
+    assert body["end_date"] == end_date_str
+    assert len(body["history"]) == 7
+    assert body["active_day_count"] == 2
+    assert body["average_true_exposure_seconds"] == 5400.0
+    assert body["delta_percent"] == -50.0  # Day 2 (3600s) vs Day 1 (7200s)
+
+    day1_entry = body["history"][-2]
+    day2_entry = body["history"][-1]
+    assert day1_entry["date"] == day1_dt.strftime("%Y-%m-%d")
+    assert day1_entry["true_exposure_seconds"] == 7200.0
+    assert day1_entry["second_screening_seconds"] == 3600.0
+    assert day2_entry["date"] == end_date_str
+    assert day2_entry["true_exposure_seconds"] == 3600.0
+    assert day2_entry["second_screening_seconds"] == 0.0
+
+    # Validation checks: out-of-range days and impossible calendar date
+    assert client.get("/api/history?days=0").status_code == 422
+    assert client.get("/api/history?days=31").status_code == 422
+    assert client.get("/api/history?end_date=2026-02-31").status_code == 400
+    assert client.get("/api/reality?date=2026-02-31").status_code == 400
+
+    # Dashboard HTML contains Date Switcher & 7-Day Trend elements
+    dash_html = client.get("/").text
+    assert 'id="dateNavBar"' in dash_html
+    assert 'id="historyTrendCard"' in dash_html
+    assert 'id="historyChartBars"' in dash_html
+    assert "loadHistoryTrend" in dash_html
+
+
