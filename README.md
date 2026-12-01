@@ -12,6 +12,12 @@
   <a href="https://getomniscreen.vercel.app"><img src="https://img.shields.io/badge/Website-getomniscreen.vercel.app-0A84FF" alt="Live Website"></a>
   <a href="https://www.virustotal.com/gui/file/30e6e335686682a15d28e7228a193bab2b833a39e9efb6d905389e5a98c4520f/detection"><img src="https://img.shields.io/badge/VirusTotal-Verified%20Clean-30D158" alt="VirusTotal Verified Clean"></a>
 </p>
+<a href="https://alternativeto.net/software/your-app/about/?utm_source=badge&utm_medium=referral" target="_blank">
+  <img src="https://alternativeto.net/static/badges/badge-compact-dark.svg"
+       alt="Your app | AlternativeTo"
+       width="171" height="58"
+       style="width: 171px; height: 58px;" />
+</a>
 
 ---
 
