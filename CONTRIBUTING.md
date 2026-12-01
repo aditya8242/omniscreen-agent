@@ -95,6 +95,14 @@ All contributions must strictly respect OmniScreen's local-first privacy guarant
 
 ---
 
+## AI-Assisted Contributions
+Using AI coding assistants (Copilot, Cursor, Claude, ChatGPT, etc.) is completely welcome here—they are great tools for moving faster, writing tests, and exploring ideas. Just use them carefully:
+- **Understand what you submit:** Read through every line before opening a PR. Make sure you know how it works, edge cases are handled, and it fits the project's local-first architecture.
+- **Verify locally:** Never trust generated code blindly. Run `pytest tests/` and test your changes manually to make sure everything actually works without silent regressions.
+- **Be transparent:** Briefly note in your PR description if AI tools assisted with the implementation or tests. Honest context helps reviewers give faster, better feedback.
+
+---
+
 ## Submitting a Pull Request
 
 1. Commit your changes with a clear, structured commit message (e.g., `feat(hub): add export endpoint` or `fix(win32): handle session gap on hibernate`).
