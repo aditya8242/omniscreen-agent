@@ -175,7 +175,12 @@ Every binary distributed in releases is cryptographically hashed and scanned acr
 - [x] Idempotent local SQLite storage with WAL mode
 - [x] CSV and JSON raw session export engine with date range filtering (#3)
 - [x] Windows system tray live True Exposure tooltip and status monitor (#6)
-- [x] 1-click shareable Daily Reality Card visual export (high-DPI PNG and clipboard)
+- [x] 1-click shareable Daily Reality Card visual export (high-DPI PNG and clipboard) (#7)
+- [x] Multi-day history navigation and 7-day True Exposure trend chart
+- [ ] 24-hour cross-device overlap timeline swimlanes
+- [ ] Local app categorization and Focus Score engine
+- [ ] Unified cross-device app leaderboard breakdown
+- [ ] Persistent daily screen exposure goal and local preferences API (#9)
 - [ ] **OmniLock:** Open-source cross-device synchronized focus enforcement protocol
 - [ ] Native macOS (Quartz/CoreGraphics) foreground agent
 - [ ] Native Linux (X11/Wayland) foreground agent
