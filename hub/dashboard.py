@@ -1009,6 +1009,108 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       margin-right: 4px;
       vertical-align: middle;
     }
+
+    /* 24-Hour Cross-Device Overlap Timeline */
+    .timeline-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .timeline-readout {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .timeline-lanes {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timeline-lane-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .timeline-track {
+      position: relative;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .timeline-block {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      min-width: 2px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+
+    .timeline-block:hover {
+      filter: brightness(1.25);
+      z-index: 3;
+    }
+
+    .lane-pc { background: rgba(10, 132, 255, 0.88); }
+    .lane-mobile { background: rgba(191, 90, 242, 0.88); }
+    .lane-tv { background: rgba(48, 209, 88, 0.85); }
+    .lane-overlap {
+      background: rgba(255, 159, 10, 0.95);
+      box-shadow: 0 0 8px rgba(255, 159, 10, 0.35);
+    }
+
+    .timeline-now-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: rgba(255, 255, 255, 0.45);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .timeline-axis {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 10px;
+      margin-top: -2px;
+    }
+
+    .timeline-axis-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
@@ -1100,6 +1202,38 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
       <div id="ssiDescription" class="ssi-desc">
         Calculating multi-screen simultaneous exposure...
+      </div>
+    </div>
+
+    <!-- 4a. 24-Hour Cross-Device Overlap Timeline -->
+    <div class="timeline-card" id="timelineCard">
+      <div class="ssi-top-row">
+        <div class="ssi-label">24-Hour Overlap Timeline</div>
+        <div id="timelineHoverReadout" class="timeline-readout">24h interval view</div>
+      </div>
+      <div class="timeline-lanes" id="timelineLanes">
+        <div class="timeline-row">
+          <div class="timeline-lane-label">PC</div>
+          <div class="timeline-track"></div>
+        </div>
+        <div class="timeline-row">
+          <div class="timeline-lane-label">Mobile</div>
+          <div class="timeline-track"></div>
+        </div>
+        <div class="timeline-row">
+          <div class="timeline-lane-label text-orange">Overlap</div>
+          <div class="timeline-track"></div>
+        </div>
+      </div>
+      <div class="timeline-axis">
+        <div></div>
+        <div class="timeline-axis-ticks">
+          <span>00:00</span>
+          <span>06:00</span>
+          <span>12:00</span>
+          <span>18:00</span>
+          <span>24:00</span>
+        </div>
       </div>
     </div>
 
@@ -1562,8 +1696,69 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         localPcId = data.local_pc_id;
       }
 
+      renderTimeline(data.timeline || {}, isToday);
       renderDevices(data.devices || []);
     }
+
+    function renderTimeline(timeline, isToday) {
+      const container = document.getElementById("timelineLanes");
+      const readout = document.getElementById("timelineHoverReadout");
+      if (!container) return;
+
+      if (readout) {
+        readout.innerText = isToday ? "24h live interval view" : "24h historical view";
+      }
+
+      const now = new Date();
+      const nowPct = ((now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 86400.0) * 100.0;
+      const nowMarker = isToday
+        ? `<div class="timeline-now-marker" style="left: ${nowPct.toFixed(2)}%;" title="Current time"></div>`
+        : "";
+
+      const lanes = [
+        { key: "pc", label: "PC", cls: "lane-pc", labelCls: "" },
+        { key: "mobile", label: "Mobile", cls: "lane-mobile", labelCls: "" },
+      ];
+      if (Array.isArray(timeline.tv) && timeline.tv.length > 0) {
+        lanes.push({ key: "tv", label: "TV", cls: "lane-tv", labelCls: "" });
+      }
+      lanes.push({ key: "overlap", label: "Overlap", cls: "lane-overlap", labelCls: "text-orange" });
+
+      container.innerHTML = lanes.map(lane => {
+        const segments = Array.isArray(timeline[lane.key]) ? timeline[lane.key] : [];
+        const blocks = segments.map(seg => {
+          const left = Math.max(0, Math.min(100, Number(seg.start_pct) || 0));
+          const width = Math.max(0, Math.min(100 - left, Number(seg.width_pct) || 0));
+          const summary = `${lane.label}: ${seg.start_time || ""} - ${seg.end_time || ""} (${seg.duration_formatted || "0m"})`;
+          return `<div class="timeline-block ${lane.cls}" style="left: ${left}%; width: ${width}%;" data-summary="${escapeHtml(summary)}" title="${escapeHtml(summary)}"></div>`;
+        }).join("");
+
+        return `
+          <div class="timeline-row">
+            <div class="timeline-lane-label ${lane.labelCls}">${lane.label}</div>
+            <div class="timeline-track">${nowMarker}${blocks}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    (function initTimelineHover() {
+      const container = document.getElementById("timelineLanes");
+      const readout = document.getElementById("timelineHoverReadout");
+      if (!container || !readout) return;
+      container.addEventListener("mouseover", (e) => {
+        const block = e.target.closest(".timeline-block");
+        if (block && block.dataset.summary) {
+          readout.innerText = block.dataset.summary;
+        }
+      });
+      container.addEventListener("mouseout", (e) => {
+        if (e.target.closest(".timeline-block")) {
+          const isToday = (latestRealityData && latestRealityData.date ? latestRealityData.date : selectedDate) === getTodayLocalDateStr();
+          readout.innerText = isToday ? "24h live interval view" : "24h historical view";
+        }
+      });
+    })();
 
     function renderDevices(devices) {
       const container = document.getElementById("deviceList");
