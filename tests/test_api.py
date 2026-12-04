@@ -272,3 +272,39 @@ def test_api_history_and_date_navigation_components(client):
     assert "loadHistoryTrend" in dash_html
 
 
+def test_api_overlap_timeline_payload_and_ui(client):
+    """Verify /api/reality returns structured 24h timeline swimlanes and dashboard renders them."""
+    from datetime import datetime
+    base_dt = datetime(2026, 12, 4, 10, 0, 0)
+    t0 = base_dt.timestamp()
+
+    assert client.post("/api/sync", json={
+        "device_id": "tl_pc",
+        "device_name": "Desktop",
+        "device_type": "pc",
+        "sessions": [{"start_ts": t0, "end_ts": t0 + 3600.0, "app_name": "VS Code"}],
+    }).status_code == 200
+
+    assert client.post("/api/sync", json={
+        "device_id": "tl_phone",
+        "device_name": "Phone",
+        "device_type": "android",
+        "sessions": [{"start_ts": t0 + 1800.0, "end_ts": t0 + 5400.0, "app_name": "WhatsApp"}],
+    }).status_code == 200
+
+    date_str = base_dt.strftime("%Y-%m-%d")
+    res = client.get(f"/api/reality?date={date_str}")
+    assert res.status_code == 200
+    tl = res.json()["timeline"]
+    assert len(tl["pc"]) == 1
+    assert len(tl["mobile"]) == 1
+    assert tl["tv"] == []
+    assert len(tl["overlap"]) == 1
+    assert tl["overlap"][0]["duration_seconds"] == 1800.0
+
+    dash_html = client.get("/").text
+    assert 'id="timelineCard"' in dash_html
+    assert 'id="timelineLanes"' in dash_html
+    assert "renderTimeline" in dash_html
+
+

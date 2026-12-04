@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import List, Tuple, Dict, Any
 
 _LEGACY_EXE_MAP = {
@@ -91,6 +92,39 @@ def intersect_intervals(
             
     return intersections
 
+def _serialize_timeline_segments(
+    intervals: List[Tuple[float, float]],
+    day_start_ts: float,
+    day_end_ts: float
+) -> List[Dict[str, Any]]:
+    """
+    Merge raw intervals and project them onto normalized [0..100] daily timeline percentages.
+    """
+    merged = merge_intervals(intervals)
+    if not merged:
+        return []
+
+    day_span = max(1.0, float(day_end_ts) - float(day_start_ts))
+    segments: List[Dict[str, Any]] = []
+    for s, e in merged:
+        clamped_s = max(float(day_start_ts), s)
+        clamped_e = min(float(day_end_ts), e)
+        if clamped_e <= clamped_s:
+            continue
+        dur = clamped_e - clamped_s
+        segments.append({
+            "start_ts": clamped_s,
+            "end_ts": clamped_e,
+            "start_pct": round(((clamped_s - float(day_start_ts)) / day_span) * 100.0, 2),
+            "width_pct": round((dur / day_span) * 100.0, 2),
+            "start_time": datetime.fromtimestamp(clamped_s).strftime("%H:%M"),
+            "end_time": datetime.fromtimestamp(clamped_e).strftime("%H:%M"),
+            "duration_seconds": round(dur, 1),
+            "duration_formatted": format_duration(dur),
+        })
+    return segments
+
+
 def compute_reality(
     sessions: List[Dict[str, Any]],
     day_start_ts: float,
@@ -100,6 +134,8 @@ def compute_reality(
     device_data: Dict[str, Dict[str, Any]] = {}
     all_intervals: List[Tuple[float, float]] = []
     primary_intervals: List[Tuple[float, float]] = []
+    pc_intervals: List[Tuple[float, float]] = []
+    tv_intervals: List[Tuple[float, float]] = []
     mobile_intervals: List[Tuple[float, float]] = []
     
     for s in sessions:
@@ -133,7 +169,11 @@ def compute_reality(
         device_data[dev_id]["app_durations"][app_name] = current_app_sec + dur
         
         all_intervals.append((start, end))
-        if dev_type in ("pc", "tv"):
+        if dev_type == "pc":
+            pc_intervals.append((start, end))
+            primary_intervals.append((start, end))
+        elif dev_type == "tv":
+            tv_intervals.append((start, end))
             primary_intervals.append((start, end))
         elif dev_type in ("android", "ios"):
             mobile_intervals.append((start, end))
@@ -202,5 +242,11 @@ def compute_reality(
         "ssi_description": ssi_description,
         "ssi_color": ssi_color,
         "devices": devices_summary,
-        "device_count": len(devices_summary)
+        "device_count": len(devices_summary),
+        "timeline": {
+            "pc": _serialize_timeline_segments(pc_intervals, day_start_ts, day_end_ts),
+            "mobile": _serialize_timeline_segments(mobile_intervals, day_start_ts, day_end_ts),
+            "tv": _serialize_timeline_segments(tv_intervals, day_start_ts, day_end_ts),
+            "overlap": _serialize_timeline_segments(second_screening_intersections, day_start_ts, day_end_ts),
+        },
     }

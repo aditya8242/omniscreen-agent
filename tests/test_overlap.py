@@ -91,3 +91,39 @@ def test_compute_reality_end_to_end():
     
     # 3 distinct devices
     assert res["device_count"] == 3
+
+    # Timeline swimlanes should match exact normalized [0..100] percentages across [1000..5000]
+    tl = res["timeline"]
+    assert len(tl["pc"]) == 1
+    assert tl["pc"][0]["start_pct"] == 0.0
+    assert tl["pc"][0]["width_pct"] == 25.0
+    assert tl["pc"][0]["duration_seconds"] == 1000.0
+
+    assert len(tl["mobile"]) == 1
+    assert tl["mobile"][0]["start_pct"] == 12.5
+    assert tl["mobile"][0]["width_pct"] == 25.0
+
+    assert len(tl["tv"]) == 1
+    assert tl["tv"][0]["start_pct"] == 50.0
+    assert tl["tv"][0]["width_pct"] == 25.0
+
+    # Overlap between PC [1000..2000] and Phone [1500..2500] is [1500..2000] -> 12.5% to +12.5%
+    assert len(tl["overlap"]) == 1
+    assert tl["overlap"][0]["start_pct"] == 12.5
+    assert tl["overlap"][0]["width_pct"] == 12.5
+    assert tl["overlap"][0]["duration_seconds"] == 500.0
+
+
+def test_compute_reality_timeline_merges_contiguous_blocks():
+    day_start = 0.0
+    day_end = 86400.0
+    sessions = [
+        {"device_id": "pc1", "device_name": "PC", "device_type": "pc", "start_ts": 3600.0, "end_ts": 5400.0, "app_name": "Code"},
+        {"device_id": "pc1", "device_name": "PC", "device_type": "pc", "start_ts": 5400.0, "end_ts": 7200.0, "app_name": "Chrome"},
+    ]
+    res = compute_reality(sessions, day_start, day_end, "2026-12-04")
+    pc_lane = res["timeline"]["pc"]
+    assert len(pc_lane) == 1
+    assert pc_lane[0]["duration_seconds"] == 3600.0
+    assert pc_lane[0]["duration_formatted"] == "1h 0m"
+    assert res["timeline"]["overlap"] == []
