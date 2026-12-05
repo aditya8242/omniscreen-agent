@@ -308,3 +308,63 @@ def test_api_overlap_timeline_payload_and_ui(client):
     assert "renderTimeline" in dash_html
 
 
+def test_api_settings_read_update_and_validation(client):
+    # 1. Default settings returned before any updates
+    res_default = client.get("/api/settings")
+    assert res_default.status_code == 200
+    assert res_default.json() == {
+        "daily_goal_minutes": 480,
+        "ssi_alert_threshold": 25.0,
+    }
+
+    # 2. Full update persists across subsequent GET
+    res_update = client.post(
+        "/api/settings",
+        json={"daily_goal_minutes": 360, "ssi_alert_threshold": 20.0},
+    )
+    assert res_update.status_code == 200
+    update_body = res_update.json()
+    assert update_body["status"] == "ok"
+    assert update_body["settings"] == {
+        "daily_goal_minutes": 360,
+        "ssi_alert_threshold": 20.0,
+    }
+
+    res_persisted = client.get("/api/settings")
+    assert res_persisted.status_code == 200
+    assert res_persisted.json() == {
+        "daily_goal_minutes": 360,
+        "ssi_alert_threshold": 20.0,
+    }
+
+    # 3. Partial update preserves untouched preference keys
+    res_partial = client.post("/api/settings", json={"daily_goal_minutes": 600})
+    assert res_partial.status_code == 200
+    assert client.get("/api/settings").json() == {
+        "daily_goal_minutes": 600,
+        "ssi_alert_threshold": 20.0,
+    }
+
+    # 4. Boundary values (min/max) accepted
+    assert client.post(
+        "/api/settings",
+        json={"daily_goal_minutes": 30, "ssi_alert_threshold": 0.0},
+    ).status_code == 200
+    assert client.post(
+        "/api/settings",
+        json={"daily_goal_minutes": 1440, "ssi_alert_threshold": 100.0},
+    ).status_code == 200
+
+    # 5. Out-of-bounds and invalid types return 422 and do not overwrite saved values
+    assert client.post("/api/settings", json={"daily_goal_minutes": 29}).status_code == 422
+    assert client.post("/api/settings", json={"daily_goal_minutes": 1441}).status_code == 422
+    assert client.post("/api/settings", json={"daily_goal_minutes": "eight hours"}).status_code == 422
+    assert client.post("/api/settings", json={"ssi_alert_threshold": -0.5}).status_code == 422
+    assert client.post("/api/settings", json={"ssi_alert_threshold": 101.0}).status_code == 422
+
+    assert client.get("/api/settings").json() == {
+        "daily_goal_minutes": 1440,
+        "ssi_alert_threshold": 100.0,
+    }
+
+

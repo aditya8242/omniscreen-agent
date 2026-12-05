@@ -80,3 +80,22 @@ def test_favicon_svg_served(client):
     assert res.status_code == 200
     assert "image/svg+xml" in res.headers.get("content-type", "")
     assert "<svg" in res.text
+
+
+def test_post_settings_blocks_non_localhost_client(isolated_db):
+    remote_client = TestClient(app, client=("192.168.1.42", 54321))
+
+    # GET /api/settings remains safe and read-only
+    res_get = remote_client.get("/api/settings")
+    assert res_get.status_code == 200
+    assert res_get.json()["daily_goal_minutes"] == 480
+
+    # POST /api/settings must reject non-localhost LAN clients with 403
+    res_post = remote_client.post(
+        "/api/settings",
+        json={"daily_goal_minutes": 120, "ssi_alert_threshold": 10.0},
+    )
+    assert res_post.status_code == 403
+
+    # Verify preferences were not altered
+    assert remote_client.get("/api/settings").json()["daily_goal_minutes"] == 480
