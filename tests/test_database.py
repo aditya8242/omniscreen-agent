@@ -147,3 +147,21 @@ def test_database_get_sessions_for_date_range(temp_db):
     assert len(single_day) == 1
     assert single_day[0]["app_name"] == "Terminal"
     assert single_day[0]["device_name"] == "Work PC"
+
+
+def test_database_settings_defaults_and_persistence(temp_db):
+    from hub.database import get_settings, update_settings
+
+    defaults = get_settings(db_path=temp_db)
+    assert defaults == {"daily_goal_minutes": 480, "ssi_alert_threshold": 25.0}
+    assert isinstance(defaults["daily_goal_minutes"], int)
+    assert isinstance(defaults["ssi_alert_threshold"], float)
+
+    # Partial update preserves existing defaults
+    after_goal = update_settings({"daily_goal_minutes": 360}, db_path=temp_db)
+    assert after_goal == {"daily_goal_minutes": 360, "ssi_alert_threshold": 25.0}
+
+    # Subsequent update persists across fresh reads
+    after_ssi = update_settings({"ssi_alert_threshold": 18.5}, db_path=temp_db)
+    assert after_ssi == {"daily_goal_minutes": 360, "ssi_alert_threshold": 18.5}
+    assert get_settings(db_path=temp_db) == {"daily_goal_minutes": 360, "ssi_alert_threshold": 18.5}

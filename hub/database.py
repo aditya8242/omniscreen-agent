@@ -8,6 +8,11 @@ from hub.paths import get_user_data_dir
 
 DEFAULT_DB_PATH = get_user_data_dir() / "omniscreen.db"
 
+DEFAULT_SETTINGS: Dict[str, Any] = {
+    "daily_goal_minutes": 480,
+    "ssi_alert_threshold": 25.0,
+}
+
 def get_db_path(custom_path: Optional[str] = None) -> Path:
     if custom_path:
         p = Path(custom_path)
@@ -58,6 +63,12 @@ def init_db(db_path: Optional[str] = None):
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_device ON sessions(device_id, start_ts)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_time ON sessions(start_ts, end_ts)")
+            conn.execute("""
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+            """)
     finally:
         conn.close()
 
@@ -274,3 +285,60 @@ def delete_device(device_id: str, db_path: Optional[str] = None) -> bool:
             return cur.rowcount > 0
     finally:
         conn.close()
+
+
+def _parse_setting_value(key: str, raw_value: str) -> Any:
+    """Coerce a stored string setting back to the type defined in DEFAULT_SETTINGS."""
+    default_val = DEFAULT_SETTINGS.get(key)
+    if isinstance(default_val, bool):
+        return raw_value.strip().lower() in ("1", "true", "yes")
+    if isinstance(default_val, int):
+        return int(float(raw_value))
+    if isinstance(default_val, float):
+        return float(raw_value)
+    return raw_value
+
+
+def get_settings(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Return persisted local preferences merged over DEFAULT_SETTINGS."""
+    settings = dict(DEFAULT_SETTINGS)
+    conn = get_connection(db_path)
+    try:
+        rows = conn.execute("SELECT key, value FROM settings").fetchall()
+        for row in rows:
+            key = row["key"]
+            if key not in DEFAULT_SETTINGS:
+                continue
+            try:
+                settings[key] = _parse_setting_value(key, row["value"])
+            except (ValueError, TypeError):
+                continue
+    except sqlite3.OperationalError:
+        return settings
+    finally:
+        conn.close()
+    return settings
+
+
+def update_settings(updates: Dict[str, Any], db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Persist known preference keys in SQLite and return the full settings dictionary."""
+    rows = [
+        (key, str(value))
+        for key, value in updates.items()
+        if key in DEFAULT_SETTINGS and value is not None
+    ]
+    if rows:
+        conn = get_connection(db_path)
+        try:
+            with conn:
+                conn.executemany(
+                    """
+                    INSERT INTO settings (key, value)
+                    VALUES (?, ?)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                    """,
+                    rows,
+                )
+        finally:
+            conn.close()
+    return get_settings(db_path=db_path)
