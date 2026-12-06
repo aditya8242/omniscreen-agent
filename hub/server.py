@@ -25,7 +25,9 @@ from hub.database import (
     get_day_boundaries,
     get_all_devices,
     rename_device,
-    delete_device
+    delete_device,
+    get_settings,
+    update_settings
 )
 from hub.overlap import compute_reality, format_duration
 from hub.dashboard import DASHBOARD_HTML
@@ -157,6 +159,18 @@ class DeviceDeletePayload(BaseModel):
 class ManualTVPayload(BaseModel):
     device_name: Optional[str] = Field(default=None, max_length=80)
     ip_address: str = Field(..., min_length=7, max_length=15)
+
+
+class SettingsPayload(BaseModel):
+    daily_goal_minutes: Optional[int] = Field(default=None, ge=30, le=1440)
+    ssi_alert_threshold: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+
+    @field_validator("ssi_alert_threshold")
+    @classmethod
+    def check_finite_threshold(cls, v: Optional[float]) -> Optional[float]:
+        if v is not None and not math.isfinite(v):
+            raise ValueError("SSI alert threshold must be a finite number")
+        return v
 
 
 @app.get("/favicon.svg")
@@ -504,6 +518,22 @@ def get_history(
 @app.get("/api/devices")
 def list_devices():
     return {"devices": get_all_devices()}
+
+
+@app.get("/api/settings")
+def read_settings():
+    return get_settings()
+
+
+@app.post("/api/settings", dependencies=[Depends(require_localhost)])
+def save_settings(payload: SettingsPayload):
+    updates = payload.model_dump(exclude_none=True)
+    updated = update_settings(updates)
+    return {
+        "status": "ok",
+        "message": "Local preferences saved.",
+        "settings": updated,
+    }
 
 
 @app.get("/api/export")
