@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>OmniScreen — True Cross-Device Screen Time Intelligence</title>
-  <meta name="description" content="Local-first cross-device screen time precision instrument for Windows and Android. Pure open source (GPLv3), zero cloud telemetry, exact interval union math.">
+  <meta name="description" content="Local-first cross-device screen time tracker for Windows and Android. Pure open source (GPLv3), zero cloud tracking, accurate combined totals.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <style>
     :root {
@@ -1466,7 +1466,7 @@
       <h1>The screen time your devices hide from you.</h1>
 
       <p>
-        Your phone measures in a silo. Your PC measures in a silo. OmniScreen synchronizes active timestamp intervals over your private Wi-Fi to reveal True Combined Exposure and Attention Fragmentation—pure open source with zero cloud telemetry.
+        Your phone counts on its own. Your PC counts on its own. OmniScreen syncs over your private Wi-Fi to show your combined screen time and how often screens overlap—100% open source with zero cloud tracking.
       </p>
 
       <div class="cta-row">
@@ -1514,13 +1514,13 @@
           </div>
 
           <div class="hub-body">
-            <!-- Attention Fragmentation Index -->
+            <!-- Multi-Screen Overlap -->
             <div class="hub-index-card">
               <div class="hub-index-top">
-                <span class="hub-index-title">Attention Fragmentation Index</span>
-                <span class="hub-index-pill tabular">0.8% Optimal Focus</span>
+                <span class="hub-index-title">Multi-Screen Overlap</span>
+                <span class="hub-index-pill tabular">0.8% Good Focus</span>
               </div>
-              <p class="hub-index-desc">Low attention fragmentation. Devices were used primarily sequentially.</p>
+              <p class="hub-index-desc">Low screen overlap. You mostly used one device at a time.</p>
             </div>
 
             <!-- Connected Devices List -->
@@ -1628,12 +1628,12 @@
         </div>
       </div>
 
-      <!-- Precision Interval Math Oscilloscope -->
+      <!-- Accurate Combined Counting -->
       <div class="math-card">
-        <div class="sec-label">Mathematical Precision</div>
-        <div style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em;">Exact Interval Union vs. Naive Addition</div>
+        <div class="sec-label">Accurate Counting</div>
+        <div style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em;">Combined Time vs. Double-Counting</div>
         <p style="color: var(--text-steel); font-size: 14px; margin-top: 4px;">
-          Operating systems count in silos. When you check your phone while working on your desktop, naive trackers double-count the clock. OmniScreen projects every millisecond into an interval set.
+          Devices count screen time separately. When you check your phone while sitting at your PC, normal trackers count those minutes twice. OmniScreen merges overlapping times cleanly.
         </p>
 
         <div class="timeline">
@@ -1646,30 +1646,30 @@
             <div class="t-track"><div class="t-bar" style="left: 42%; width: 42%; background: var(--accent-purple-iris);"></div></div>
           </div>
           <div class="t-row">
-            <span style="color: var(--accent-aurora-green); font-weight: 700;">True Union</span>
+            <span style="color: var(--accent-aurora-green); font-weight: 700;">Combined Total</span>
             <div class="t-track"><div class="t-bar" style="left: 10%; width: 74%; background: linear-gradient(90deg, var(--accent-retina-blue), var(--accent-aurora-green), var(--accent-purple-iris));"></div></div>
           </div>
           <div class="t-row">
-            <span style="color: var(--accent-amber-glow); font-weight: 700;">2nd-Screening</span>
+            <span style="color: var(--accent-amber-glow); font-weight: 700;">Overlap</span>
             <div class="t-track"><div class="t-bar" style="left: 42%; width: 23%; background: var(--accent-amber-glow);"></div></div>
           </div>
         </div>
 
         <div class="math-grid">
           <div class="stat-box">
-            <div class="stat-label">Raw Sum (Broken)</div>
+            <div class="stat-label">Added Separately</div>
             <div class="stat-val tabular">4h 10m</div>
-            <div class="stat-sub">Double-counts every minute you glanced at your phone while sitting at your PC.</div>
+            <div class="stat-sub">Counts every minute twice whenever you glance at your phone while using your PC.</div>
           </div>
           <div class="stat-box" style="border-color: rgba(48, 209, 88, 0.28);">
-            <div class="stat-label" style="color: var(--accent-aurora-green);">True Combined Exposure</div>
+            <div class="stat-label" style="color: var(--accent-aurora-green);">Combined Screen Time</div>
             <div class="stat-val tabular" style="color: var(--accent-aurora-green);">3h 10m</div>
-            <div class="stat-sub">Exact mathematical union of active display intervals across all paired devices.</div>
+            <div class="stat-sub">Your actual time spent looking at screens across all paired devices, with overlaps merged.</div>
           </div>
           <div class="stat-box" style="border-color: rgba(255, 159, 10, 0.28);">
-            <div class="stat-label" style="color: var(--accent-amber-glow);">Second-Screening Overlap</div>
+            <div class="stat-label" style="color: var(--accent-amber-glow);">Screen Overlap</div>
             <div class="stat-val tabular" style="color: var(--accent-amber-glow);">1h 00m</div>
-            <div class="stat-sub">Time spent splitting cognitive focus between two screens simultaneously.</div>
+            <div class="stat-sub">Time spent using two screens at the exact same time.</div>
           </div>
         </div>
       </div>
@@ -1724,20 +1724,20 @@
               <span>Windows 10 / 11</span>
             </h3>
             <p class="term-desc">
-              Standalone Windows engine. Operates 24/7 in the Windows System Tray with zero console clutter, monotonic tick gap sleep clamping, and local SQLite persistence.
+              Standalone Windows background app. Runs quietly in the Windows System Tray, pauses when your PC sleeps or locks, and stores everything locally in SQLite.
             </p>
             <ul class="term-specs">
               <li>
                 <svg class="spec-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Zero Terminal Window (Background Tray Daemon)</span>
+                <span>Runs Quietly in the System Tray</span>
               </li>
               <li>
                 <svg class="spec-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Lock Screen &amp; Sleep Gap Protection</span>
+                <span>Lock Screen &amp; Sleep Protection</span>
               </li>
               <li>
                 <svg class="spec-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Host-Locked Localhost API (127.0.0.1)</span>
+                <span>Localhost-Only Controls (127.0.0.1)</span>
               </li>
             </ul>
           </div>
@@ -1770,20 +1770,20 @@
               <span>Android 8.0 – 15</span>
             </h3>
             <p class="term-desc">
-              Native Android sensor built with Kotlin and Jetpack. Collects exact interval data matching Digital Wellbeing down to the minute, accompanied by an Obsidian Apple-style home screen widget.
+              Native Android app that matches Digital Wellbeing down to the minute, paired with a dark-mode home screen widget.
             </p>
             <ul class="term-specs">
               <li>
                 <svg class="spec-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Raw UsageEvents Resolution Clamped to Midnight</span>
+                <span>Exact Usage Access Totals (Midnight to Now)</span>
               </li>
               <li>
                 <svg class="spec-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Tactile 4x2 Obsidian Home Screen Widget</span>
+                <span>4x2 Dark Mode Home Screen Widget</span>
               </li>
               <li>
                 <svg class="spec-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Dynamic Launcher &amp; System UI Filter</span>
+                <span>Filters Out Launcher &amp; System Screens</span>
               </li>
             </ul>
           </div>

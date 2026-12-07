@@ -1207,7 +1207,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
     <!-- 2. Hero Screen Time Gauge -->
     <div class="card hero-card">
-      <div class="card-header-label">True Combined Screen Exposure</div>
+      <div class="card-header-label">Combined Screen Time</div>
 
       <div class="hero-dial-wrap">
         <svg class="hero-dial-svg" viewBox="0 0 176 176">
@@ -1226,30 +1226,30 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
       </div>
 
-      <div id="heroSub" class="hero-sub-text">Interval union across active devices today</div>
+      <div id="heroSub" class="hero-sub-text">Combined time across active devices today</div>
       <button id="heroGoalPill" class="hero-goal-pill" onclick="openSettingsModal()" title="Click to customize your daily screen goal">Goal: 8h (0%)</button>
     </div>
 
     <!-- 3. Metric Comparison Grid -->
     <div class="metric-grid">
       <div class="metric-box">
-        <div class="metric-box-title">Raw Screen Sum</div>
+        <div class="metric-box-title">All Devices Added</div>
         <div id="metricRaw" class="metric-box-value">0m</div>
       </div>
       <div class="metric-box">
-        <div class="metric-box-title text-orange">2nd-Screening</div>
+        <div class="metric-box-title text-orange">Screen Overlap</div>
         <div id="metricOverlap" class="metric-box-value text-orange">0m</div>
       </div>
     </div>
 
-    <!-- 4. Cognitive Attention & SSI Card -->
+    <!-- 4. Multi-Screen Overlap Card -->
     <div class="ssi-card">
       <div class="ssi-top-row">
-        <div class="ssi-label">Attention Fragmentation Index</div>
-        <div id="ssiBadge" class="ssi-badge" style="background: rgba(48, 209, 88, 0.15); color: var(--green);">0.0% Optimal Focus</div>
+        <div class="ssi-label">Multi-Screen Overlap</div>
+        <div id="ssiBadge" class="ssi-badge" style="background: rgba(48, 209, 88, 0.15); color: var(--green);">0.0% Good Focus</div>
       </div>
       <div id="ssiDescription" class="ssi-desc">
-        Calculating multi-screen simultaneous exposure...
+        Checking how often you use two screens at once...
       </div>
     </div>
 
@@ -1285,10 +1285,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- 4b. 7-Day Exposure Trend Card -->
+    <!-- 4b. 7-Day Screen Time Trend Card -->
     <div class="history-card" id="historyTrendCard">
       <div class="history-header">
-        <div class="ssi-label">7-Day Exposure Trend</div>
+        <div class="ssi-label">7-Day Screen Time Trend</div>
         <div class="history-meta">
           <span id="historyAvgLabel">Avg: 0m</span>
           <span id="historyDeltaBadge" class="history-delta-badge" style="display: none;">--</span>
@@ -1301,8 +1301,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
       <div class="history-legend">
         <div class="legend-items">
-          <span><span class="legend-dot" style="background: linear-gradient(180deg, #0A84FF, #BF5AF2);"></span>True Exposure</span>
-          <span><span class="legend-dot" style="background: #FF9F0A;"></span>2nd-Screening</span>
+          <span><span class="legend-dot" style="background: linear-gradient(180deg, #0A84FF, #BF5AF2);"></span>Combined Time</span>
+          <span><span class="legend-dot" style="background: #FF9F0A;"></span>Screen Overlap</span>
         </div>
         <span>Click any bar to inspect day</span>
       </div>
@@ -1455,20 +1455,20 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- Local Preferences / Goal Modal -->
+  <!-- Daily Goal & Alerts Modal -->
   <div id="settingsModal" class="modal-overlay" onclick="handleBackdropClick(event, closeSettingsModal)">
     <div class="modal-box">
-      <div class="modal-title">Local Preferences</div>
+      <div class="modal-title">Daily Goal &amp; Alerts</div>
       <div class="modal-desc">
-        Configure your daily True Exposure goal and Attention Index alert cutoff. Saved locally in SQLite.
+        Set your daily screen time goal and when to warn about using two screens at once. Saved locally.
       </div>
       <div class="settings-field-label">
-        <span>Daily Goal (minutes)</span>
+        <span>Daily Screen Goal (minutes)</span>
         <span id="goalPreviewText" class="settings-field-hint">= 8h</span>
       </div>
       <input type="number" id="inputDailyGoal" class="modal-input" min="30" max="1440" step="15" value="480" oninput="updateGoalPreview()" onkeydown="if(event.key==='Enter') saveSettingsModal()">
       <div class="settings-field-label">
-        <span>High SSI Alert Threshold (%)</span>
+        <span>High Overlap Alert (%)</span>
         <span class="settings-field-hint">0 - 100%</span>
       </div>
       <input type="number" id="inputSsiThreshold" class="modal-input" min="0" max="100" step="0.5" value="25.0" onkeydown="if(event.key==='Enter') saveSettingsModal()">
@@ -1741,7 +1741,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const count = data.device_count || 0;
       const isToday = (data.date || selectedDate) === getTodayLocalDateStr();
       const dayPhrase = isToday ? "today" : `on ${formatDisplayDateLabel(data.date || selectedDate)}`;
-      document.getElementById("heroSub").innerText = `Interval union across ${count} active device${count === 1 ? '' : 's'} ${dayPhrase}`;
+      document.getElementById("heroSub").innerText = `Combined time across ${count} active device${count === 1 ? '' : 's'} ${dayPhrase}`;
       document.getElementById("metricRaw").innerText = data.raw_total_formatted || "0m";
       document.getElementById("metricOverlap").innerText = data.second_screening_formatted || "0m";
 
@@ -1753,13 +1753,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const ssiBadge = document.getElementById("ssiBadge");
       const ssiDesc = document.getElementById("ssiDescription");
       const ssiVal = data.ssi_percent !== undefined ? data.ssi_percent : 0.0;
-      const ssiStatus = data.ssi_status || "Optimal Focus";
+      const ssiStatus = data.ssi_status || "Good Focus";
       const ssiColor = data.ssi_color || "#30D158";
 
       ssiBadge.innerText = `${ssiVal}% ${ssiStatus}`;
       ssiBadge.style.color = ssiColor;
       ssiBadge.style.background = `${ssiColor}22`;
-      ssiDesc.innerText = data.ssi_description || "Calculated from cross-device interval intersection math.";
+      ssiDesc.innerText = data.ssi_description || "Shows how often you used multiple screens at the same time.";
 
       if (data.settings) {
         currentSettings = {
@@ -2206,7 +2206,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         return;
       }
       if (!Number.isFinite(ssiThreshold) || ssiThreshold < 0 || ssiThreshold > 100) {
-        showToast("SSI threshold must be between 0 and 100%.", true);
+        showToast("Overlap alert limit must be between 0 and 100%.", true);
         return;
       }
 
@@ -2308,12 +2308,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const rawTime = data.raw_total_formatted || (document.getElementById("metricRaw") ? document.getElementById("metricRaw").innerText : "0m");
       const overlapTime = data.second_screening_formatted || (document.getElementById("metricOverlap") ? document.getElementById("metricOverlap").innerText : "0m");
       const ssiVal = data.ssi_percent !== undefined ? data.ssi_percent : (document.getElementById("ssiBadge") ? parseFloat(document.getElementById("ssiBadge").innerText) || 0 : 0);
-      const ssiStatus = data.ssi_status || "Optimal Focus";
+      const ssiStatus = data.ssi_status || "Good Focus";
       const ssiColor = data.ssi_color || "#30D158";
 
       ctx.fillStyle = "#8E8E93";
       ctx.font = "600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText("TRUE COMBINED SCREEN EXPOSURE (INTERVAL UNION)", 72, 168);
+      ctx.fillText("COMBINED SCREEN TIME (NO DOUBLE-COUNTING)", 72, 168);
 
       // Hero Number
       ctx.fillStyle = "#FFFFFF";
@@ -2325,7 +2325,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       ctx.font = "400 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       const devCount = data.device_count || (data.devices ? data.devices.length : 1);
       const devLabel = devCount === 1 ? "1 active device" : `${devCount} active devices`;
-      ctx.fillText(`Measured as the Lebesgue union of activity across ${devLabel}`, 72, 296);
+      ctx.fillText(`Combined active time across ${devLabel}`, 72, 296);
 
       // 4. Metric Comparison Boxes (3 columns)
       const colY = 340;
@@ -2352,14 +2352,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         ctx.fillText(sub, x + 24, colY + 122);
       }
 
-      // Col 1: Naive Raw Sum
-      drawCard(72, "Naive Screen Sum", rawTime, "Scalar sum across all screens", "#8E8E93");
+      // Col 1: Separate Device Sum
+      drawCard(72, "Separate Device Sum", rawTime, "Added up separately (double-counted)", "#8E8E93");
 
-      // Col 2: Second-Screening Overlap
-      drawCard(72 + colW + 18, "Second-Screening", overlapTime, "Concurrent multi-screen overlap", "#FF9F0A", "rgba(255, 159, 10, 0.28)");
+      // Col 2: Screen Overlap
+      drawCard(72 + colW + 18, "Screen Overlap", overlapTime, "Time on two screens at once", "#FF9F0A", "rgba(255, 159, 10, 0.28)");
 
-      // Col 3: Attention Index (SSI)
-      drawCard(72 + (colW + 18) * 2, "Attention Index (SSI)", `${Number(ssiVal).toFixed(1)}%`, ssiStatus, ssiColor, `${ssiColor}33`);
+      // Col 3: Overlap Score
+      drawCard(72 + (colW + 18) * 2, "Overlap Score", `${Number(ssiVal).toFixed(1)}%`, ssiStatus, ssiColor, `${ssiColor}33`);
 
       // 5. Monitored Devices & Verification Footer
       const botY = 540;

@@ -132,16 +132,16 @@ class OmniScreenTray:
         exposure = s.get("true_exposure_formatted", "0m")
         count = s.get("device_count", 1)
         device_str = f"{count} device" if count == 1 else f"{count} devices"
-        tip = f"OmniScreen: {exposure} True Exposure ({device_str})"
+        tip = f"OmniScreen: {exposure} Screen Time ({device_str})"
         return tip[:127]
 
     def _format_menu_status(self, stats: Optional[Dict[str, Any]] = None) -> str:
         s = stats or self._latest_stats
         if not s or "true_exposure_formatted" not in s:
-            return "Today: Calculating Reality..."
+            return "Today: Calculating Screen Time..."
         exposure = s.get("true_exposure_formatted", "0m")
         overlap = s.get("second_screening_formatted", "0m")
-        return f"Today: {exposure} True Exposure ({overlap} Overlap)"
+        return f"Today: {exposure} Screen Time ({overlap} Overlap)"
 
     def _stats_update_worker(self):
         time.sleep(1.5)

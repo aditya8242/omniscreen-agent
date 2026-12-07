@@ -221,16 +221,16 @@ def compute_reality(
     moderate_cutoff = min(10.0, high_cutoff * 0.5)
 
     if ssi_percent <= 0.0 or (ssi_percent < moderate_cutoff and ssi_percent <= high_cutoff):
-        ssi_status = "Optimal Focus"
-        ssi_description = "Low attention fragmentation. Devices were used primarily sequentially."
+        ssi_status = "Good Focus"
+        ssi_description = "Low screen overlap. You mostly used one device at a time."
         ssi_color = "#30D158"
     elif ssi_percent <= high_cutoff:
-        ssi_status = "Moderate Second-Screening"
-        ssi_description = "Occasional simultaneous multitasking across phone and primary screens."
+        ssi_status = "Some Overlap"
+        ssi_description = "Occasional use of your phone while on another screen."
         ssi_color = "#FF9F0A"
     else:
-        ssi_status = "High Attention Fragmentation"
-        ssi_description = "Significant simultaneous screen multitasking and dopamine switching."
+        ssi_status = "High Overlap"
+        ssi_description = "Lots of time spent using multiple screens at the exact same time."
         ssi_color = "#FF453A"
     
     return {

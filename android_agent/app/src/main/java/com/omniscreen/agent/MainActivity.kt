@@ -79,7 +79,7 @@ class MainActivity : Activity() {
         rootLayout.addView(titleText)
 
         val subtitleText = TextView(this).apply {
-            text = "Cross-Device Screen Time Intelligence"
+            text = "Combined Screen Time Across Your Devices"
             textSize = 12f
             setTextColor(Color.parseColor("#8E8E93"))
             gravity = Gravity.CENTER
@@ -101,7 +101,7 @@ class MainActivity : Activity() {
             addView(pTitle)
 
             val pDesc = TextView(this@MainActivity).apply {
-                text = "OmniScreen requires Usage Access to read exact system screen-on intervals matching Digital Wellbeing."
+                text = "OmniScreen needs Usage Access to read your daily phone screen time, matching Digital Wellbeing."
                 textSize = 12f
                 setTextColor(Color.parseColor("#EBEBF5"))
                 setPadding(0, 8, 0, 16)
@@ -141,7 +141,7 @@ class MainActivity : Activity() {
             }
 
             val combinedLabel = TextView(this@MainActivity).apply {
-                text = "COMBINED EXPOSURE (ALL DEVICES)"
+                text = "ALL DEVICES COMBINED"
                 textSize = 10f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.parseColor("#0A84FF"))
@@ -167,7 +167,7 @@ class MainActivity : Activity() {
             addView(combinedTimeText)
 
             combinedMetricsText = TextView(this@MainActivity).apply {
-                text = "Tap Sync Reality below when on Wi-Fi to pull combined time across all devices."
+                text = "Tap Sync to PC below on Wi-Fi to see your combined screen time."
                 textSize = 12f
                 setTextColor(Color.parseColor("#98989E"))
                 setPadding(0, 0, 0, 10)
@@ -217,7 +217,7 @@ class MainActivity : Activity() {
             addView(previewDurationText)
 
             previewAppsText = TextView(this@MainActivity).apply {
-                text = "Extracting app foreground intervals..."
+                text = "Reading today's app usage..."
                 textSize = 11f
                 setTextColor(Color.parseColor("#98989E"))
             }
@@ -260,7 +260,7 @@ class MainActivity : Activity() {
             addView(nameInput)
 
             val cardLabel = TextView(this@MainActivity).apply {
-                text = "PC REALITY HUB PAIRING"
+                text = "PAIR WITH YOUR PC"
                 textSize = 10f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.parseColor("#8E8E93"))
@@ -304,7 +304,7 @@ class MainActivity : Activity() {
 
         // 5. Sync Action Button
         syncButton = Button(this).apply {
-            text = "Sync Reality to PC Now"
+            text = "Sync to PC Now"
             background = createCapsuleDrawable(Color.parseColor("#30D158"), 28f)
             setTextColor(Color.BLACK)
             textSize = 15f
@@ -375,7 +375,7 @@ class MainActivity : Activity() {
         if (reality == null) {
             combinedTimeText.text = "--"
             combinedSyncMetaText.text = "On-demand sync"
-            combinedMetricsText.text = "Tap Sync Reality below when connected to Wi-Fi to view combined exposure across all devices."
+            combinedMetricsText.text = "Tap Sync to PC below when connected to Wi-Fi to view your combined screen time."
             combinedSsiBadge.visibility = View.GONE
             return
         }
@@ -384,7 +384,7 @@ class MainActivity : Activity() {
         val rawFormatted = reality.optString("raw_total_formatted", "0m")
         val overlapFormatted = reality.optString("second_screening_formatted", "0m")
         val ssiPercent = reality.optDouble("ssi_percent", 0.0)
-        val ssiStatus = reality.optString("ssi_status", "Optimal Focus")
+        val ssiStatus = reality.optString("ssi_status", "Good Focus")
         val ssiColorHex = reality.optString("ssi_color", "#30D158")
 
         combinedTimeText.text = trueFormatted
@@ -393,7 +393,7 @@ class MainActivity : Activity() {
         } else {
             "Synced today"
         }
-        combinedMetricsText.text = "Raw Sum: $rawFormatted   |   2nd-Screening: $overlapFormatted"
+        combinedMetricsText.text = "Added Sum: $rawFormatted   |   Overlap: $overlapFormatted"
 
         val parsedColor = try {
             Color.parseColor(ssiColorHex)
@@ -559,7 +559,7 @@ class MainActivity : Activity() {
     }
 
     private fun triggerAutoDiscovery() {
-        statusText.text = "Searching local Wi-Fi and hotspot for PC Reality Hub..."
+        statusText.text = "Looking for your PC on local Wi-Fi..."
         statusText.setTextColor(Color.parseColor("#0A84FF"))
         autoDetectButton.isEnabled = false
 
@@ -757,7 +757,7 @@ class MainActivity : Activity() {
         hubInput.setText(normalized)
         prefs.edit().putString("hub_address", normalized).apply()
 
-        statusText.text = "Syncing exact screen time intervals to PC..."
+        statusText.text = "Syncing today's screen time to PC..."
         statusText.setTextColor(Color.parseColor("#0A84FF"))
         syncButton.isEnabled = false
 

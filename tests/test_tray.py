@@ -27,7 +27,7 @@ def test_tray_tooltip_formatting():
         "second_screening_formatted": "0m",
         "device_count": 1,
     }
-    assert tray._format_tooltip(stats_single) == "OmniScreen: 1h 45m True Exposure (1 device)"
+    assert tray._format_tooltip(stats_single) == "OmniScreen: 1h 45m Screen Time (1 device)"
 
     # 3. Formatted with multiple devices
     stats_multi = {
@@ -35,7 +35,7 @@ def test_tray_tooltip_formatting():
         "second_screening_formatted": "1h 30m",
         "device_count": 3,
     }
-    assert tray._format_tooltip(stats_multi) == "OmniScreen: 4h 12m True Exposure (3 devices)"
+    assert tray._format_tooltip(stats_multi) == "OmniScreen: 4h 12m Screen Time (3 devices)"
 
 
 def test_tray_tooltip_truncation_and_edge_cases():
@@ -56,20 +56,20 @@ def test_tray_tooltip_truncation_and_edge_cases():
         "true_exposure_formatted": "0m",
         "device_count": 0,
     }
-    assert tray._format_tooltip(stats_zero) == "OmniScreen: 0m True Exposure (0 devices)"
+    assert tray._format_tooltip(stats_zero) == "OmniScreen: 0m Screen Time (0 devices)"
 
     # Null / missing fields handled gracefully without KeyError
     stats_empty_fields = {
         "true_exposure_formatted": "12m",
     }
-    assert tray._format_tooltip(stats_empty_fields) == "OmniScreen: 12m True Exposure (1 device)"
+    assert tray._format_tooltip(stats_empty_fields) == "OmniScreen: 12m Screen Time (1 device)"
 
 
 def test_tray_menu_status_formatting():
     tray = OmniScreenTray(on_open_dashboard=lambda: None, on_quit=lambda: None)
 
     # 1. Fallback menu text
-    assert tray._format_menu_status(None) == "Today: Calculating Reality..."
+    assert tray._format_menu_status(None) == "Today: Calculating Screen Time..."
 
     # 2. Formatted menu text
     stats = {
@@ -77,13 +77,13 @@ def test_tray_menu_status_formatting():
         "second_screening_formatted": "45m",
         "device_count": 2,
     }
-    assert tray._format_menu_status(stats) == "Today: 3h 20m True Exposure (45m Overlap)"
+    assert tray._format_menu_status(stats) == "Today: 3h 20m Screen Time (45m Overlap)"
 
     # 3. Fallback when second_screening_formatted is omitted
     stats_no_overlap = {
         "true_exposure_formatted": "1h 00m",
     }
-    assert tray._format_menu_status(stats_no_overlap) == "Today: 1h 00m True Exposure (0m Overlap)"
+    assert tray._format_menu_status(stats_no_overlap) == "Today: 1h 00m Screen Time (0m Overlap)"
 
 
 def test_tray_fetch_stats_resilience(monkeypatch):
