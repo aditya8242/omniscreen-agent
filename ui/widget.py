@@ -114,7 +114,7 @@ class OmniScreenWidget:
 
         lbl_hero_tag = tk.Label(
             hero_card,
-            text="TRUE COMBINED EXPOSURE",
+            text="COMBINED SCREEN TIME",
             font=self.font_caption,
             fg=TEXT_MUTED,
             bg=CARD_SURFACE
@@ -132,7 +132,7 @@ class OmniScreenWidget:
 
         self.lbl_hero_detail = tk.Label(
             hero_card,
-            text="De-duplicated interval union across all screens today",
+            text="Combined time across all screens today",
             font=self.font_sub,
             fg=TEXT_SECONDARY,
             bg=CARD_SURFACE
@@ -146,14 +146,14 @@ class OmniScreenWidget:
         # Col 1: Raw Total
         c1 = tk.Frame(metric_strip, bg=CARD_SURFACE, highlightbackground=BORDER_HAIRLINE, highlightthickness=1, padx=10, pady=8)
         c1.pack(side="left", fill="both", expand=True, padx=(0, 4))
-        tk.Label(c1, text="RAW TOTAL", font=self.font_caption, fg=TEXT_MUTED, bg=CARD_SURFACE).pack(anchor="w")
+        tk.Label(c1, text="ALL DEVICES ADDED", font=self.font_caption, fg=TEXT_MUTED, bg=CARD_SURFACE).pack(anchor="w")
         self.lbl_metric_raw = tk.Label(c1, text="0m", font=self.font_metric_num, fg=TEXT_PRIMARY, bg=CARD_SURFACE)
         self.lbl_metric_raw.pack(anchor="w")
 
-        # Col 2: Second-Screening Overlap
+        # Col 2: Screen Overlap
         c2 = tk.Frame(metric_strip, bg=CARD_SURFACE, highlightbackground=BORDER_HAIRLINE, highlightthickness=1, padx=10, pady=8)
         c2.pack(side="left", fill="both", expand=True, padx=(4, 0))
-        tk.Label(c2, text="2ND SCREENING", font=self.font_caption, fg=APPLE_ORANGE, bg=CARD_SURFACE).pack(anchor="w")
+        tk.Label(c2, text="SCREEN OVERLAP", font=self.font_caption, fg=APPLE_ORANGE, bg=CARD_SURFACE).pack(anchor="w")
         self.lbl_metric_overlap = tk.Label(c2, text="0m", font=self.font_metric_num, fg=APPLE_ORANGE, bg=CARD_SURFACE)
         self.lbl_metric_overlap.pack(anchor="w")
 
@@ -357,7 +357,7 @@ class OmniScreenWidget:
         dev_count = data.get("device_count", 0)
 
         self.lbl_hero_detail.config(
-            text=f"De-duplicated interval union across {dev_count} device{'s' if dev_count != 1 else ''}"
+            text=f"Combined time across {dev_count} device{'s' if dev_count != 1 else ''}"
         )
         self.lbl_metric_raw.config(text=raw_total)
         self.lbl_metric_overlap.config(text=overlap)

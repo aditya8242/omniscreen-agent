@@ -97,7 +97,7 @@ class OmniScreenWidgetProvider : AppWidgetProvider() {
                 val ssiColorHex = reality.optString("ssi_color", "#30D158")
 
                 views.setTextViewText(R.id.widget_combined_time, trueFmt)
-                views.setTextViewText(R.id.widget_ssi_text, "Overlap $overlapFmt · $ssiVal% SSI")
+                views.setTextViewText(R.id.widget_ssi_text, "Overlap $overlapFmt · $ssiVal% overlap")
                 val parsedColor = try {
                     Color.parseColor(ssiColorHex)
                 } catch (_: Exception) {

@@ -139,16 +139,16 @@ def test_compute_reality_respects_custom_ssi_alert_threshold():
     # raw = 2000s, true = 1500s -> ssi = 33.3%
     res_relaxed = compute_reality(sessions, day_start, day_end, "2026-12-07", ssi_alert_threshold=40.0)
     assert res_relaxed["ssi_percent"] == 33.3
-    assert res_relaxed["ssi_status"] == "Moderate Second-Screening"
+    assert res_relaxed["ssi_status"] == "Some Overlap"
     assert res_relaxed["ssi_color"] == "#FF9F0A"
 
-    # Strict threshold triggers High Attention Fragmentation at 20.0%
+    # Strict threshold triggers High Overlap at 20.0%
     res_strict = compute_reality(sessions, day_start, day_end, "2026-12-07", ssi_alert_threshold=20.0)
-    assert res_strict["ssi_status"] == "High Attention Fragmentation"
+    assert res_strict["ssi_status"] == "High Overlap"
     assert res_strict["ssi_color"] == "#FF453A"
 
-    # Edge case: 0.0% SSI remains Optimal Focus even when threshold is 0.0%
+    # Edge case: 0.0% SSI remains Good Focus even when threshold is 0.0%
     zero_overlap = compute_reality([sessions[0]], day_start, day_end, "2026-12-07", ssi_alert_threshold=0.0)
     assert zero_overlap["ssi_percent"] == 0.0
-    assert zero_overlap["ssi_status"] == "Optimal Focus"
+    assert zero_overlap["ssi_status"] == "Good Focus"
     assert zero_overlap["ssi_color"] == "#30D158"

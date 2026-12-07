@@ -32,7 +32,7 @@ def test_api_dashboard_and_qr(client):
     res_dash = client.get("/")
     assert res_dash.status_code == 200
     assert "OmniScreen Reality" in res_dash.text
-    assert "True Combined Screen Exposure" in res_dash.text
+    assert "Combined Screen Time" in res_dash.text
 
     # Test Local QR Code generation
     res_qr = client.get("/api/qr")
@@ -396,10 +396,10 @@ def test_api_settings_applied_to_reality_and_dashboard(client):
         },
     ).status_code == 200
 
-    # Default threshold (25.0%) marks 33.3% as High Attention Fragmentation
+    # Default threshold (25.0%) marks 33.3% as High Overlap
     res_default = client.get(f"/api/reality?date={date_str}").json()
     assert res_default["settings"] == {"daily_goal_minutes": 480, "ssi_alert_threshold": 25.0}
-    assert res_default["ssi_status"] == "High Attention Fragmentation"
+    assert res_default["ssi_status"] == "High Overlap"
 
     # Raising SSI threshold to 45.0% and setting custom goal propagates to /api/reality & /api/history
     assert client.post(
@@ -409,10 +409,10 @@ def test_api_settings_applied_to_reality_and_dashboard(client):
 
     res_updated = client.get(f"/api/reality?date={date_str}").json()
     assert res_updated["settings"] == {"daily_goal_minutes": 360, "ssi_alert_threshold": 45.0}
-    assert res_updated["ssi_status"] == "Moderate Second-Screening"
+    assert res_updated["ssi_status"] == "Some Overlap"
 
     hist_days = client.get(f"/api/history?days=1&end_date={date_str}").json()["history"]
-    assert hist_days[0]["ssi_status"] == "Moderate Second-Screening"
+    assert hist_days[0]["ssi_status"] == "Some Overlap"
 
     dash_html = client.get("/").text
     assert 'id="settingsModal"' in dash_html
