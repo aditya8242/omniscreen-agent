@@ -368,3 +368,56 @@ def test_api_settings_read_update_and_validation(client):
     }
 
 
+def test_api_settings_applied_to_reality_and_dashboard(client):
+    from hub.database import get_day_boundaries
+
+    day_start, _, date_str = get_day_boundaries(None)
+    # Sync overlapping PC + Phone sessions yielding SSI = 33.3%
+    assert client.post(
+        "/api/sync",
+        json={
+            "device_id": "pc-settings-test",
+            "device_name": "Desk PC",
+            "device_type": "pc",
+            "sessions": [
+                {"start_ts": day_start + 3600, "end_ts": day_start + 7200, "app_name": "Code"},
+            ],
+        },
+    ).status_code == 200
+    assert client.post(
+        "/api/sync",
+        json={
+            "device_id": "mob-settings-test",
+            "device_name": "Phone",
+            "device_type": "android",
+            "sessions": [
+                {"start_ts": day_start + 5400, "end_ts": day_start + 9000, "app_name": "Chat"},
+            ],
+        },
+    ).status_code == 200
+
+    # Default threshold (25.0%) marks 33.3% as High Attention Fragmentation
+    res_default = client.get(f"/api/reality?date={date_str}").json()
+    assert res_default["settings"] == {"daily_goal_minutes": 480, "ssi_alert_threshold": 25.0}
+    assert res_default["ssi_status"] == "High Attention Fragmentation"
+
+    # Raising SSI threshold to 45.0% and setting custom goal propagates to /api/reality & /api/history
+    assert client.post(
+        "/api/settings",
+        json={"daily_goal_minutes": 360, "ssi_alert_threshold": 45.0},
+    ).status_code == 200
+
+    res_updated = client.get(f"/api/reality?date={date_str}").json()
+    assert res_updated["settings"] == {"daily_goal_minutes": 360, "ssi_alert_threshold": 45.0}
+    assert res_updated["ssi_status"] == "Moderate Second-Screening"
+
+    hist_days = client.get(f"/api/history?days=1&end_date={date_str}").json()["history"]
+    assert hist_days[0]["ssi_status"] == "Moderate Second-Screening"
+
+    dash_html = client.get("/").text
+    assert 'id="settingsModal"' in dash_html
+    assert 'id="heroGoalPill"' in dash_html
+    assert "saveSettingsModal" in dash_html
+    assert "openSettingsModal" in dash_html
+
+
