@@ -239,6 +239,52 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       margin-top: 4px;
     }
 
+    .hero-goal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .hero-goal-pill:hover {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.20);
+      color: #FFFFFF;
+    }
+
+    .hero-goal-pill.over-goal {
+      color: var(--orange);
+      border-color: rgba(255, 159, 10, 0.35);
+      background: rgba(255, 159, 10, 0.10);
+    }
+
+    .settings-field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .settings-field-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
     /* 2-Column Metric Strip */
     .metric-grid {
       display: grid;
@@ -1131,6 +1177,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <div class="nav-title">OmniScreen Reality</div>
       </div>
       <div style="display: flex; align-items: center; gap: 8px;">
+        <button id="btnGoalSettings" class="nav-btn-share" onclick="openSettingsModal()" title="Daily exposure goal and alert settings">Goal</button>
         <button class="nav-btn-share" onclick="openRealityCardModal()" title="Export shareable Daily Reality Card">Share Card</button>
         <div id="hubStatusPill" class="live-status-pill">
           <span class="pulse-dot"></span>
@@ -1180,6 +1227,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
 
       <div id="heroSub" class="hero-sub-text">Interval union across active devices today</div>
+      <button id="heroGoalPill" class="hero-goal-pill" onclick="openSettingsModal()" title="Click to customize your daily screen goal">Goal: 8h (0%)</button>
     </div>
 
     <!-- 3. Metric Comparison Grid -->
@@ -1407,6 +1455,30 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- Local Preferences / Goal Modal -->
+  <div id="settingsModal" class="modal-overlay" onclick="handleBackdropClick(event, closeSettingsModal)">
+    <div class="modal-box">
+      <div class="modal-title">Local Preferences</div>
+      <div class="modal-desc">
+        Configure your daily True Exposure goal and Attention Index alert cutoff. Saved locally in SQLite.
+      </div>
+      <div class="settings-field-label">
+        <span>Daily Goal (minutes)</span>
+        <span id="goalPreviewText" class="settings-field-hint">= 8h</span>
+      </div>
+      <input type="number" id="inputDailyGoal" class="modal-input" min="30" max="1440" step="15" value="480" oninput="updateGoalPreview()" onkeydown="if(event.key==='Enter') saveSettingsModal()">
+      <div class="settings-field-label">
+        <span>High SSI Alert Threshold (%)</span>
+        <span class="settings-field-hint">0 - 100%</span>
+      </div>
+      <input type="number" id="inputSsiThreshold" class="modal-input" min="0" max="100" step="0.5" value="25.0" onkeydown="if(event.key==='Enter') saveSettingsModal()">
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-cancel" onclick="closeSettingsModal()">Cancel</button>
+        <button class="modal-btn modal-btn-primary" id="btnSaveSettings" onclick="saveSettingsModal()">Save Preferences</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pill Toast Notification -->
   <div id="toastPill" class="toast-pill">
     <span id="toastIcon"></span>
@@ -1422,6 +1494,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     let devicesById = {};
     let latestRealityData = null;
     let latestHistoryData = null;
+    let currentSettings = { daily_goal_minutes: 480, ssi_alert_threshold: 25.0 };
     let toastTimer = null;
 
     function getTodayLocalDateStr() {
@@ -1561,6 +1634,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         closePairingModal();
         closeAddTvModal();
         closeRealityCardModal();
+        closeSettingsModal();
       }
     });
 
@@ -1687,10 +1761,28 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       ssiBadge.style.background = `${ssiColor}22`;
       ssiDesc.innerText = data.ssi_description || "Calculated from cross-device interval intersection math.";
 
+      if (data.settings) {
+        currentSettings = {
+          daily_goal_minutes: Number(data.settings.daily_goal_minutes) || 480,
+          ssi_alert_threshold: data.settings.ssi_alert_threshold !== undefined ? Number(data.settings.ssi_alert_threshold) : 25.0,
+        };
+      }
+      const goalMinutes = currentSettings.daily_goal_minutes || 480;
+      const goalSeconds = Math.max(1800, goalMinutes * 60);
       const trueSec = data.true_exposure_seconds || 0;
-      const ratio = Math.min(1.0, trueSec / (8 * 3600));
+      const ratio = Math.min(1.0, trueSec / goalSeconds);
       const offset = 452 - (ratio * 350);
       document.getElementById("heroDialProgress").style.strokeDashoffset = offset;
+
+      const goalPill = document.getElementById("heroGoalPill");
+      if (goalPill) {
+        const pct = Math.round((trueSec / goalSeconds) * 100);
+        const isOver = trueSec > goalSeconds;
+        goalPill.innerText = isOver
+          ? `Goal: ${formatGoalMinutes(goalMinutes)} (${pct}% - over target)`
+          : `Goal: ${formatGoalMinutes(goalMinutes)} (${pct}%)`;
+        goalPill.classList.toggle("over-goal", isOver);
+      }
 
       if (data.local_pc_id) {
         localPcId = data.local_pc_id;
@@ -2048,6 +2140,100 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const modal = document.getElementById("realityCardModal");
       if (modal) {
         modal.style.display = "none";
+      }
+    }
+
+    function formatGoalMinutes(totalMins) {
+      const mins = Math.max(0, Math.round(Number(totalMins) || 0));
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
+    function updateGoalPreview() {
+      const input = document.getElementById("inputDailyGoal");
+      const preview = document.getElementById("goalPreviewText");
+      if (!input || !preview) return;
+      const val = parseInt(input.value, 10);
+      preview.innerText = Number.isFinite(val) && val >= 30 && val <= 1440
+        ? `= ${formatGoalMinutes(val)}`
+        : "30 - 1440 mins";
+    }
+
+    async function openSettingsModal() {
+      const modal = document.getElementById("settingsModal");
+      const goalInput = document.getElementById("inputDailyGoal");
+      const ssiInput = document.getElementById("inputSsiThreshold");
+      if (!modal) return;
+
+      if (goalInput) goalInput.value = currentSettings.daily_goal_minutes;
+      if (ssiInput) ssiInput.value = currentSettings.ssi_alert_threshold;
+      updateGoalPreview();
+      modal.style.display = "flex";
+
+      try {
+        const res = await fetch("/api/settings", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          currentSettings = {
+            daily_goal_minutes: Number(data.daily_goal_minutes) || 480,
+            ssi_alert_threshold: data.ssi_alert_threshold !== undefined ? Number(data.ssi_alert_threshold) : 25.0,
+          };
+          if (goalInput) goalInput.value = currentSettings.daily_goal_minutes;
+          if (ssiInput) ssiInput.value = currentSettings.ssi_alert_threshold;
+          updateGoalPreview();
+        }
+      } catch (e) {}
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById("settingsModal");
+      if (modal) {
+        modal.style.display = "none";
+      }
+    }
+
+    async function saveSettingsModal() {
+      const goalInput = document.getElementById("inputDailyGoal");
+      const ssiInput = document.getElementById("inputSsiThreshold");
+      const dailyGoal = parseInt(goalInput ? goalInput.value : "", 10);
+      const ssiThreshold = parseFloat(ssiInput ? ssiInput.value : "");
+
+      if (!Number.isFinite(dailyGoal) || dailyGoal < 30 || dailyGoal > 1440) {
+        showToast("Daily goal must be between 30 and 1440 minutes.", true);
+        return;
+      }
+      if (!Number.isFinite(ssiThreshold) || ssiThreshold < 0 || ssiThreshold > 100) {
+        showToast("SSI threshold must be between 0 and 100%.", true);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            daily_goal_minutes: dailyGoal,
+            ssi_alert_threshold: ssiThreshold,
+          }),
+        });
+        if (res.ok) {
+          const body = await res.json();
+          if (body.settings) {
+            currentSettings = body.settings;
+          }
+          closeSettingsModal();
+          showToast("Local preferences saved.");
+          calculateReality(true);
+        } else if (res.status === 403) {
+          showToast("Preferences can only be changed from the host PC.", true);
+        } else {
+          showToast("Invalid preference values.", true);
+        }
+      } catch (e) {
+        showToast("Could not connect to Reality Hub.", true);
       }
     }
 

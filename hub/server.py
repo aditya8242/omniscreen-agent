@@ -405,8 +405,16 @@ def sync_device_sessions(payload: SyncPayload):
             try:
                 day_start_ts, day_end_ts, date_str = get_day_boundaries(None)
                 today_sessions = get_sessions_for_day(date_str)
-                reality_snapshot = compute_reality(today_sessions, day_start_ts, day_end_ts, date_str)
+                settings = get_settings()
+                reality_snapshot = compute_reality(
+                    today_sessions,
+                    day_start_ts,
+                    day_end_ts,
+                    date_str,
+                    ssi_alert_threshold=settings["ssi_alert_threshold"],
+                )
                 reality_snapshot["pc_name"] = get_pc_display_name()
+                reality_snapshot["settings"] = settings
             except Exception:
                 reality_snapshot = None
 
@@ -428,9 +436,17 @@ def get_reality(date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"
     try:
         day_start_ts, day_end_ts, date_str = get_day_boundaries(date)
         sessions = get_sessions_for_day(date_str)
-        reality = compute_reality(sessions, day_start_ts, day_end_ts, date_str)
+        settings = get_settings()
+        reality = compute_reality(
+            sessions,
+            day_start_ts,
+            day_end_ts,
+            date_str,
+            ssi_alert_threshold=settings["ssi_alert_threshold"],
+        )
         reality["lan_ip"] = get_lan_ip()
         reality["local_pc_id"] = f"pc_{(socket.gethostname() or 'pc').lower()}"
+        reality["settings"] = settings
         return reality
     except ValueError as e:
         raise HTTPException(status_code=400, detail=f"Invalid date: {str(e)}")
@@ -464,6 +480,7 @@ def get_history(
             end_date=date_list[-1],
         )
 
+        settings = get_settings()
         history = []
         for d_str in date_list:
             day_start_ts, day_end_ts, _ = get_day_boundaries(d_str)
@@ -471,7 +488,13 @@ def get_history(
                 s for s in all_sessions
                 if s["start_ts"] < day_end_ts and s["end_ts"] > day_start_ts
             ]
-            summary = compute_reality(day_sessions, day_start_ts, day_end_ts, d_str)
+            summary = compute_reality(
+                day_sessions,
+                day_start_ts,
+                day_end_ts,
+                d_str,
+                ssi_alert_threshold=settings["ssi_alert_threshold"],
+            )
             dt_obj = datetime.strptime(d_str, "%Y-%m-%d")
             history.append({
                 "date": d_str,

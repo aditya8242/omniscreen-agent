@@ -129,7 +129,8 @@ def compute_reality(
     sessions: List[Dict[str, Any]],
     day_start_ts: float,
     day_end_ts: float,
-    date_str: str = ""
+    date_str: str = "",
+    ssi_alert_threshold: float = 25.0,
 ) -> Dict[str, Any]:
     device_data: Dict[str, Dict[str, Any]] = {}
     all_intervals: List[Tuple[float, float]] = []
@@ -216,11 +217,14 @@ def compute_reality(
     else:
         ssi_percent = 0.0
 
-    if ssi_percent < 10.0:
+    high_cutoff = max(0.0, float(ssi_alert_threshold))
+    moderate_cutoff = min(10.0, high_cutoff * 0.5)
+
+    if ssi_percent <= 0.0 or (ssi_percent < moderate_cutoff and ssi_percent <= high_cutoff):
         ssi_status = "Optimal Focus"
         ssi_description = "Low attention fragmentation. Devices were used primarily sequentially."
         ssi_color = "#30D158"
-    elif ssi_percent <= 25.0:
+    elif ssi_percent <= high_cutoff:
         ssi_status = "Moderate Second-Screening"
         ssi_description = "Occasional simultaneous multitasking across phone and primary screens."
         ssi_color = "#FF9F0A"
