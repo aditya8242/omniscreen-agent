@@ -150,11 +150,13 @@ def test_api_export_csv_and_json(client):
     assert "attachment; filename=" in res_csv.headers.get("content-disposition", "")
     lines = res_csv.text.strip().splitlines()
     assert len(lines) == 3  # Header + 2 rows
-    assert lines[0] == "device_id,device_name,device_type,app_name,start_time,end_time,duration_seconds"
+    assert lines[0] == "device_id,device_name,device_type,app_name,start_time,end_time,duration_seconds,app_category"
     assert "export_pc_1,Developer Machine,pc,PyCharm" in lines[1]
     assert "3600.0" in lines[1]
     assert "export_pc_1,Developer Machine,pc,Chrome" in lines[2]
     assert "1800.0" in lines[2]
+    assert lines[1].endswith(",Focus")
+    assert lines[2].endswith(",Other")
 
     # 2. Test JSON Export
     res_json = client.get(f"/api/export?format=json&start_date={date_str}&end_date={date_str}")
@@ -171,6 +173,9 @@ def test_api_export_csv_and_json(client):
     assert s1["duration_seconds"] == 3600.0
     assert "start_time" in s1
     assert "end_time" in s1
+    assert s1["app_category"] == "Focus"
+    assert data["sessions"][1]["app_category"] == "Other"
+    assert "category" in s1
 
     # 3. Test Export with Out-of-Range Date Filter returns 0 records
     res_empty = client.get("/api/export?format=json&start_date=2020-01-01&end_date=2020-01-02")
@@ -181,6 +186,14 @@ def test_api_export_csv_and_json(client):
     # 4. Test Invalid Format Validation
     res_invalid = client.get("/api/export?format=unsupported_format")
     assert res_invalid.status_code == 422
+    res_ov = client.post("/api/categories/override", json={"app_name": "Chrome", "category": "Focus"})
+    assert res_ov.status_code == 200
+    res_csv_ov = client.get(f"/api/export?format=csv&start_date={date_str}&end_date={date_str}")
+    lines_ov = res_csv_ov.text.strip().splitlines()
+    assert lines_ov[2].endswith(",Focus")
+    res_json_ov = client.get(f"/api/export?format=json&start_date={date_str}&end_date={date_str}")
+    assert res_json_ov.json()["sessions"][1]["app_category"] == "Focus"
+    client.post("/api/categories/override", json={"app_name": "Chrome", "category": "Auto"})
 
 
 def test_api_reality_card_export_components(client):
