@@ -49,6 +49,8 @@ Pre-compiled standalone binaries are available directly on the [**Latest GitHub 
 | **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | Digital Wellbeing parity, Obsidian 4x2 Home Screen Widget |
 | **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests |
 
+> **Binary Verification (`v0.9-beta`):** `OmniScreen.exe` is cleared by **Microsoft Security Intelligence (WDSI)** (`Submission ID: 3648bbf3-515c-49ce-a97c-4a7efcfb5444` — Cloud & Client: *No malware detected*) and verified on [**VirusTotal**](https://www.virustotal.com/gui/file/56bf5033d4c6c7ef6d37837692ed262e3014459efdd1969f479f282de825cb11/detection) (`68 / 71` clean for Windows EXE; [**`0 / 66`**](https://www.virustotal.com/gui/file/30e6e335686682a15d28e7228a193bab2b833a39e9efb6d905389e5a98c4520f/detection) detections for Android APK).
+
 ---
 
 ## Architectural Principles
@@ -94,7 +96,7 @@ Pre-compiled standalone binaries are available directly on the [**Latest GitHub 
 
 ### 1. Windows Setup
 1. Extract `OmniScreen-Windows-Beta.zip` and double-click `OmniScreen.exe`.
-2. On first launch, Windows SmartScreen may show an unknown publisher dialog (as an unsigned open-source beta). Click **More info &rarr; Run anyway**.
+2. On first launch, Windows SmartScreen may show an unknown publisher prompt (unsigned open-source beta; cleared by Microsoft Defender WDSI with no malware detected). Click **More info &rarr; Run anyway**.
 3. OmniScreen opens the Reality Hub dashboard and docks quietly into your Windows System Tray (next to your taskbar clock).
 
 ### 2. Android Setup
