@@ -4,6 +4,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Any, Optional
+from hub.categories import VALID_CATEGORIES, normalize_app_key
 from hub.paths import get_user_data_dir
 
 DEFAULT_DB_PATH = get_user_data_dir() / "omniscreen.db"
@@ -67,6 +68,14 @@ def init_db(db_path: Optional[str] = None):
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
+            )
+            """)
+            conn.execute("""
+            CREATE TABLE IF NOT EXISTS app_categories (
+                app_key TEXT PRIMARY KEY,
+                app_name TEXT NOT NULL,
+                category TEXT NOT NULL,
+                updated_ts REAL NOT NULL
             )
             """)
     finally:
@@ -342,3 +351,65 @@ def update_settings(updates: Dict[str, Any], db_path: Optional[str] = None) -> D
         finally:
             conn.close()
     return get_settings(db_path=db_path)
+
+
+def get_app_category_overrides(db_path: Optional[str] = None) -> Dict[str, str]:
+    """Return user-defined {normalized_app_key: category} overrides from SQLite."""
+    conn = get_connection(db_path)
+    try:
+        rows = conn.execute("SELECT app_key, category FROM app_categories").fetchall()
+        return {
+            row["app_key"]: row["category"]
+            for row in rows
+            if row["category"] in VALID_CATEGORIES
+        }
+    except sqlite3.OperationalError:
+        return {}
+    finally:
+        conn.close()
+
+
+def set_app_category_override(
+    app_name: str,
+    category: str,
+    db_path: Optional[str] = None,
+) -> Dict[str, str]:
+    """Save or update a local app category override and return all saved overrides."""
+    clean_name = (app_name or "").strip()
+    if not clean_name:
+        raise ValueError("app_name cannot be empty")
+    if category not in VALID_CATEGORIES:
+        raise ValueError(f"Invalid category: {category}")
+
+    app_key = normalize_app_key(clean_name)
+    conn = get_connection(db_path)
+    try:
+        with conn:
+            conn.execute(
+                """
+                INSERT INTO app_categories (app_key, app_name, category, updated_ts)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(app_key) DO UPDATE SET
+                    app_name = excluded.app_name,
+                    category = excluded.category,
+                    updated_ts = excluded.updated_ts
+                """,
+                (app_key, clean_name, category, time.time()),
+            )
+    finally:
+        conn.close()
+    return get_app_category_overrides(db_path=db_path)
+
+
+def delete_app_category_override(app_name: str, db_path: Optional[str] = None) -> bool:
+    """Remove a custom override so the app falls back to built-in categorization rules."""
+    app_key = normalize_app_key(app_name)
+    conn = get_connection(db_path)
+    try:
+        with conn:
+            cur = conn.execute("DELETE FROM app_categories WHERE app_key = ?", (app_key,))
+            return cur.rowcount > 0
+    except sqlite3.OperationalError:
+        return False
+    finally:
+        conn.close()

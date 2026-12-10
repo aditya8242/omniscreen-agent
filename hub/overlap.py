@@ -1,5 +1,6 @@
 from datetime import datetime
-from typing import List, Tuple, Dict, Any
+from typing import List, Tuple, Dict, Any, Optional
+from hub.categories import VALID_CATEGORIES, CATEGORY_COLORS, classify_app, normalize_app_key
 
 _LEGACY_EXE_MAP = {
     "msedge.exe": "Microsoft Edge",
@@ -131,6 +132,7 @@ def compute_reality(
     day_end_ts: float,
     date_str: str = "",
     ssi_alert_threshold: float = 25.0,
+    category_overrides: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     device_data: Dict[str, Dict[str, Any]] = {}
     all_intervals: List[Tuple[float, float]] = []
@@ -179,18 +181,43 @@ def compute_reality(
         elif dev_type in ("android", "ios"):
             mobile_intervals.append((start, end))
 
-    # 1. Per-device merged totals and top apps
+    # 1. Per-device merged totals, top apps, and category aggregation
     devices_summary = []
     raw_total_seconds = 0.0
-    
+    category_totals: Dict[str, float] = {cat: 0.0 for cat in VALID_CATEGORIES}
+    app_totals_map: Dict[str, Dict[str, Any]] = {}
+
     for dev_id, d in sorted(device_data.items(), key=lambda x: x[1]["device_name"]):
         merged_dev = merge_intervals(d["intervals"])
         dev_active_sec = total_interval_seconds(merged_dev)
         raw_total_seconds += dev_active_sec
-        
+
         sorted_apps = sorted(d["app_durations"].items(), key=lambda x: x[1], reverse=True)
+        for app, sec in sorted_apps:
+            cat = classify_app(app, d["device_type"], category_overrides)
+            category_totals[cat] = category_totals.get(cat, 0.0) + sec
+            app_key = normalize_app_key(app)
+            if app_key not in app_totals_map:
+                is_override = bool(
+                    category_overrides and (
+                        app_key in category_overrides or app.strip().lower() in category_overrides
+                    )
+                )
+                app_totals_map[app_key] = {
+                    "app_name": app,
+                    "category": cat,
+                    "seconds": 0.0,
+                    "is_overridden": is_override,
+                }
+            app_totals_map[app_key]["seconds"] += sec
+
         top_apps = [
-            {"app_name": app, "seconds": sec, "formatted": format_duration(sec)}
+            {
+                "app_name": app,
+                "seconds": sec,
+                "formatted": format_duration(sec),
+                "category": classify_app(app, d["device_type"], category_overrides),
+            }
             for app, sec in sorted_apps[:5]
         ]
         
@@ -202,6 +229,41 @@ def compute_reality(
             "formatted": format_duration(dev_active_sec),
             "top_apps": top_apps
         })
+
+    total_categorized_seconds = sum(category_totals.values())
+    focus_seconds = round(category_totals.get("Focus", 0.0), 1)
+    focus_score_percent = (
+        round((focus_seconds / total_categorized_seconds) * 100.0, 1)
+        if total_categorized_seconds > 0
+        else 0.0
+    )
+
+    categories_breakdown = [
+        {
+            "category": cat,
+            "seconds": round(category_totals[cat], 1),
+            "formatted": format_duration(category_totals[cat]),
+            "percent": (
+                round((category_totals[cat] / total_categorized_seconds) * 100.0, 1)
+                if total_categorized_seconds > 0
+                else 0.0
+            ),
+            "color": CATEGORY_COLORS[cat],
+        }
+        for cat in VALID_CATEGORIES
+    ]
+
+    classified_apps = [
+        {
+            "app_name": item["app_name"],
+            "category": item["category"],
+            "seconds": round(item["seconds"], 1),
+            "formatted": format_duration(item["seconds"]),
+            "color": CATEGORY_COLORS[item["category"]],
+            "is_overridden": item["is_overridden"],
+        }
+        for item in sorted(app_totals_map.values(), key=lambda x: x["seconds"], reverse=True)[:12]
+    ]
         
     # 2. True Exposure (Interval Union across all devices)
     merged_all = merge_intervals(all_intervals)
@@ -247,6 +309,11 @@ def compute_reality(
         "ssi_color": ssi_color,
         "devices": devices_summary,
         "device_count": len(devices_summary),
+        "focus_score_percent": focus_score_percent,
+        "focus_seconds": focus_seconds,
+        "focus_formatted": format_duration(focus_seconds),
+        "categories": categories_breakdown,
+        "classified_apps": classified_apps,
         "timeline": {
             "pc": _serialize_timeline_segments(pc_intervals, day_start_ts, day_end_ts),
             "mobile": _serialize_timeline_segments(mobile_intervals, day_start_ts, day_end_ts),

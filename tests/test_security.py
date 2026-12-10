@@ -99,3 +99,18 @@ def test_post_settings_blocks_non_localhost_client(isolated_db):
 
     # Verify preferences were not altered
     assert remote_client.get("/api/settings").json()["daily_goal_minutes"] == 480
+
+
+def test_post_category_override_blocks_non_localhost_client(isolated_db):
+    remote_client = TestClient(app, client=("192.168.1.42", 54321))
+
+    res_get = remote_client.get("/api/categories")
+    assert res_get.status_code == 200
+    assert res_get.json()["overrides"] == {}
+
+    res_post = remote_client.post(
+        "/api/categories/override",
+        json={"app_name": "YouTube", "category": "Focus"},
+    )
+    assert res_post.status_code == 403
+    assert remote_client.get("/api/categories").json()["overrides"] == {}
