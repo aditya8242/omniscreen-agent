@@ -33,7 +33,7 @@ from hub.database import (
     delete_app_category_override,
 )
 from hub.categories import VALID_CATEGORIES, classify_app
-from hub.overlap import compute_reality, format_duration
+from hub.overlap import compute_reality, format_duration, _clean_app_display_name
 from hub.dashboard import DASHBOARD_HTML
 from hub.network import get_active_lan_ip
 from hub.paths import get_bundle_assets_dir
@@ -626,6 +626,7 @@ def export_sessions(
     """
     try:
         sessions = get_sessions_for_date_range(start_date=start_date, end_date=end_date)
+        overrides = get_app_category_overrides()
         fmt = format.lower()
 
         if fmt == "csv":
@@ -639,11 +640,14 @@ def export_sessions(
                 "start_time",
                 "end_time",
                 "duration_seconds",
+                "app_category",
             ])
             for s in sessions:
                 start_iso = datetime.fromtimestamp(s["start_ts"]).isoformat()
                 end_iso = datetime.fromtimestamp(s["end_ts"]).isoformat()
                 duration = round(s["end_ts"] - s["start_ts"], 2)
+                cleaned_name = _clean_app_display_name(s["app_name"], s["device_type"])
+                app_category = classify_app(cleaned_name, s["device_type"], overrides)
                 writer.writerow([
                     s["device_id"],
                     s["device_name"],
@@ -652,6 +656,7 @@ def export_sessions(
                     start_iso,
                     end_iso,
                     duration,
+                    app_category,
                 ])
 
             filename = f"omniscreen_sessions_{start_date or 'all'}_to_{end_date or 'all'}.csv"
@@ -667,6 +672,8 @@ def export_sessions(
                 start_iso = datetime.fromtimestamp(s["start_ts"]).isoformat()
                 end_iso = datetime.fromtimestamp(s["end_ts"]).isoformat()
                 duration = round(s["end_ts"] - s["start_ts"], 2)
+                cleaned_name = _clean_app_display_name(s["app_name"], s["device_type"])
+                app_category = classify_app(cleaned_name, s["device_type"], overrides)
                 export_data.append({
                     "id": s["id"],
                     "device_id": s["device_id"],
@@ -679,6 +686,7 @@ def export_sessions(
                     "start_time": start_iso,
                     "end_time": end_iso,
                     "duration_seconds": duration,
+                    "app_category": app_category,
                 })
             return {
                 "sessions": export_data,
