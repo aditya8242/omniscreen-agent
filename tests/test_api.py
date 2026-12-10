@@ -421,3 +421,60 @@ def test_api_settings_applied_to_reality_and_dashboard(client):
     assert "openSettingsModal" in dash_html
 
 
+def test_api_categories_override_focus_score_and_ui(client):
+    from hub.database import get_day_boundaries
+
+    day_start, _, date_str = get_day_boundaries(None)
+    assert client.post(
+        "/api/sync",
+        json={
+            "device_id": "pc-cat-test",
+            "device_name": "Work PC",
+            "device_type": "pc",
+            "sessions": [
+                {"start_ts": day_start + 3600, "end_ts": day_start + 5400, "app_name": "VS Code"},
+                {"start_ts": day_start + 5400, "end_ts": day_start + 7200, "app_name": "YouTube"},
+            ],
+        },
+    ).status_code == 200
+
+    # 1800s Focus (VS Code) + 1800s Leisure (YouTube) -> 50.0% Focus
+    reality = client.get(f"/api/reality?date={date_str}").json()
+    assert reality["focus_score_percent"] == 50.0
+    assert len(reality["categories"]) == 4
+
+    # Reclassify YouTube -> Focus (e.g. coding tutorials) -> 100.0% Focus
+    res_override = client.post(
+        "/api/categories/override",
+        json={"app_name": "YouTube", "category": "Focus"},
+    )
+    assert res_override.status_code == 200
+    assert res_override.json()["is_overridden"] is True
+
+    reality_after = client.get(f"/api/reality?date={date_str}").json()
+    assert reality_after["focus_score_percent"] == 100.0
+
+    # History endpoint also reflects updated Focus Score
+    hist_day = client.get(f"/api/history?days=1&end_date={date_str}").json()["history"][0]
+    assert hist_day["focus_score_percent"] == 100.0
+
+    # Reset back to Auto restores Leisure -> 50.0% Focus
+    res_auto = client.post(
+        "/api/categories/override",
+        json={"app_name": "YouTube", "category": "Auto"},
+    )
+    assert res_auto.status_code == 200
+    assert res_auto.json()["category"] == "Leisure"
+    assert client.get(f"/api/reality?date={date_str}").json()["focus_score_percent"] == 50.0
+
+    # Invalid inputs rejected cleanly with 422
+    assert client.post("/api/categories/override", json={"app_name": "YouTube", "category": "Games"}).status_code == 422
+    assert client.post("/api/categories/override", json={"app_name": "   ", "category": "Focus"}).status_code == 422
+
+    dash_html = client.get("/").text
+    assert 'id="focusCard"' in dash_html
+    assert 'id="focusScoreBadge"' in dash_html
+    assert 'id="categoryModal"' in dash_html
+    assert "submitCategoryOverride" in dash_html
+
+

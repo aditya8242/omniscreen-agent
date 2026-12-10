@@ -184,7 +184,7 @@ Every binary distributed in releases is cryptographically hashed and scanned acr
 - [x] 1-click shareable Daily Reality Card visual export (high-DPI PNG and clipboard) (#7)
 - [x] Multi-day history navigation and 7-day True Exposure trend chart
 - [x] 24-hour cross-device overlap timeline swimlanes
-- [ ] Local app categorization and Focus Score engine
+- [x] Local app categorization and Focus Score engine
 - [ ] Unified cross-device app leaderboard breakdown
 - [x] Persistent daily screen exposure goal and local preferences API (#9)
 - [ ] **OmniLock:** Open-source cross-device synchronized focus enforcement protocol

@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 import qrcode
-from typing import List, Optional, Callable
+from typing import List, Optional, Callable, Literal
 from fastapi import FastAPI, Query, HTTPException, Request, Depends
 from fastapi.responses import HTMLResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,8 +27,12 @@ from hub.database import (
     rename_device,
     delete_device,
     get_settings,
-    update_settings
+    update_settings,
+    get_app_category_overrides,
+    set_app_category_override,
+    delete_app_category_override,
 )
+from hub.categories import VALID_CATEGORIES, classify_app
 from hub.overlap import compute_reality, format_duration
 from hub.dashboard import DASHBOARD_HTML
 from hub.network import get_active_lan_ip
@@ -171,6 +175,19 @@ class SettingsPayload(BaseModel):
         if v is not None and not math.isfinite(v):
             raise ValueError("SSI alert threshold must be a finite number")
         return v
+
+
+class CategoryOverridePayload(BaseModel):
+    app_name: str = Field(..., min_length=1, max_length=120)
+    category: Literal["Focus", "Communication", "Leisure", "Other", "Auto"]
+
+    @field_validator("app_name")
+    @classmethod
+    def check_non_empty_app(cls, v: str) -> str:
+        clean = v.strip()
+        if not clean:
+            raise ValueError("app_name cannot be blank")
+        return clean
 
 
 @app.get("/favicon.svg")
@@ -406,12 +423,14 @@ def sync_device_sessions(payload: SyncPayload):
                 day_start_ts, day_end_ts, date_str = get_day_boundaries(None)
                 today_sessions = get_sessions_for_day(date_str)
                 settings = get_settings()
+                category_overrides = get_app_category_overrides()
                 reality_snapshot = compute_reality(
                     today_sessions,
                     day_start_ts,
                     day_end_ts,
                     date_str,
                     ssi_alert_threshold=settings["ssi_alert_threshold"],
+                    category_overrides=category_overrides,
                 )
                 reality_snapshot["pc_name"] = get_pc_display_name()
                 reality_snapshot["settings"] = settings
@@ -437,12 +456,14 @@ def get_reality(date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"
         day_start_ts, day_end_ts, date_str = get_day_boundaries(date)
         sessions = get_sessions_for_day(date_str)
         settings = get_settings()
+        category_overrides = get_app_category_overrides()
         reality = compute_reality(
             sessions,
             day_start_ts,
             day_end_ts,
             date_str,
             ssi_alert_threshold=settings["ssi_alert_threshold"],
+            category_overrides=category_overrides,
         )
         reality["lan_ip"] = get_lan_ip()
         reality["local_pc_id"] = f"pc_{(socket.gethostname() or 'pc').lower()}"
@@ -481,6 +502,7 @@ def get_history(
         )
 
         settings = get_settings()
+        category_overrides = get_app_category_overrides()
         history = []
         for d_str in date_list:
             day_start_ts, day_end_ts, _ = get_day_boundaries(d_str)
@@ -494,6 +516,7 @@ def get_history(
                 day_end_ts,
                 d_str,
                 ssi_alert_threshold=settings["ssi_alert_threshold"],
+                category_overrides=category_overrides,
             )
             dt_obj = datetime.strptime(d_str, "%Y-%m-%d")
             history.append({
@@ -509,6 +532,7 @@ def get_history(
                 "ssi_percent": summary["ssi_percent"],
                 "ssi_status": summary["ssi_status"],
                 "ssi_color": summary["ssi_color"],
+                "focus_score_percent": summary["focus_score_percent"],
                 "device_count": summary["device_count"],
             })
 
@@ -556,6 +580,37 @@ def save_settings(payload: SettingsPayload):
         "status": "ok",
         "message": "Local preferences saved.",
         "settings": updated,
+    }
+
+
+@app.get("/api/categories")
+def list_categories():
+    return {
+        "categories": list(VALID_CATEGORIES),
+        "overrides": get_app_category_overrides(),
+    }
+
+
+@app.post("/api/categories/override", dependencies=[Depends(require_localhost)])
+def override_app_category(payload: CategoryOverridePayload):
+    if payload.category == "Auto":
+        delete_app_category_override(payload.app_name)
+        overrides = get_app_category_overrides()
+        resolved = classify_app(payload.app_name)
+        return {
+            "status": "ok",
+            "app_name": payload.app_name,
+            "category": resolved,
+            "is_overridden": False,
+            "overrides": overrides,
+        }
+    overrides = set_app_category_override(payload.app_name, payload.category)
+    return {
+        "status": "ok",
+        "app_name": payload.app_name,
+        "category": payload.category,
+        "is_overridden": True,
+        "overrides": overrides,
     }
 
 

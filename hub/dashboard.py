@@ -378,6 +378,158 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       line-height: 1.45;
     }
 
+    /* Focus Score & App Categorization Card */
+    .focus-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .focus-bar-track {
+      height: 8px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+    }
+
+    .focus-bar-seg {
+      height: 100%;
+      min-width: 3px;
+      transition: width 0.35s var(--ease-spring);
+    }
+
+    .focus-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 12px;
+    }
+
+    .focus-cat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    .focus-cat-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .focus-cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .focus-apps-wrap {
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .focus-apps-caption {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .focus-apps-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .focus-app-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      color: var(--text-primary);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .focus-app-chip:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .focus-app-chip-tag {
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .app-pill-btn {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .app-pill-btn:hover {
+      border-color: rgba(255, 255, 255, 0.26);
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    .cat-choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 4px 0 12px;
+    }
+
+    .cat-choice-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .cat-choice-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .cat-choice-btn.active {
+      border-color: var(--blue);
+      background: rgba(10, 132, 255, 0.16);
+    }
+
     /* Section Headers */
     .section-title-row {
       display: flex;
@@ -1308,6 +1460,27 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
     </div>
 
+    <!-- 4c. Focus Score & Category Breakdown Card -->
+    <div class="focus-card" id="focusCard">
+      <div class="ssi-top-row">
+        <div class="ssi-label">Focus Score</div>
+        <div id="focusScoreBadge" class="ssi-badge" style="background: rgba(48, 209, 88, 0.15); color: var(--green);">0.0% Focus</div>
+      </div>
+      <div class="focus-bar-track" id="focusBar"></div>
+      <div class="focus-grid" id="focusCategoriesGrid">
+        <div style="grid-column: 1 / -1; color: var(--text-muted); font-size: 12px;">
+          Loading app category breakdown...
+        </div>
+      </div>
+      <div class="focus-apps-wrap" id="focusAppsWrap" style="display: none;">
+        <div class="focus-apps-caption">
+          <span>Top Apps by Category</span>
+          <span>Click any app to reclassify</span>
+        </div>
+        <div class="focus-apps-list" id="focusAppsList"></div>
+      </div>
+    </div>
+
     <!-- 5. Connected Devices Section -->
     <div class="section-title-row">
       <div class="section-title">Connected Devices</div>
@@ -1479,6 +1652,38 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- App Category Override Modal -->
+  <div id="categoryModal" class="modal-overlay" onclick="handleBackdropClick(event, closeCategoryModal)">
+    <div class="modal-box">
+      <div class="modal-title">Change App Category</div>
+      <div class="modal-desc">
+        Choose how <b id="categoryModalAppName">this app</b> counts toward your Focus Score (saved locally):
+      </div>
+      <div class="cat-choice-grid" id="categoryChoiceGrid">
+        <button class="cat-choice-btn" data-cat-choice="Focus" onclick="submitCategoryOverride('Focus')">
+          <span class="focus-cat-dot" style="background: #30D158;"></span>
+          <span>Focus</span>
+        </button>
+        <button class="cat-choice-btn" data-cat-choice="Communication" onclick="submitCategoryOverride('Communication')">
+          <span class="focus-cat-dot" style="background: #0A84FF;"></span>
+          <span>Communication</span>
+        </button>
+        <button class="cat-choice-btn" data-cat-choice="Leisure" onclick="submitCategoryOverride('Leisure')">
+          <span class="focus-cat-dot" style="background: #FF9F0A;"></span>
+          <span>Leisure</span>
+        </button>
+        <button class="cat-choice-btn" data-cat-choice="Other" onclick="submitCategoryOverride('Other')">
+          <span class="focus-cat-dot" style="background: #8E8E93;"></span>
+          <span>Other</span>
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-cancel" onclick="submitCategoryOverride('Auto')">Reset Auto</button>
+        <button class="modal-btn modal-btn-secondary" onclick="closeCategoryModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pill Toast Notification -->
   <div id="toastPill" class="toast-pill">
     <span id="toastIcon"></span>
@@ -1489,6 +1694,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     let isFetching = false;
     let pendingDeleteDeviceId = null;
     let pendingRenameDeviceId = null;
+    let pendingCategoryApp = null;
     let currentLanIp = "127.0.0.1:8765";
     let localPcId = "";
     let devicesById = {};
@@ -1635,6 +1841,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         closeAddTvModal();
         closeRealityCardModal();
         closeSettingsModal();
+        closeCategoryModal();
       }
     });
 
@@ -1789,6 +1996,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       }
 
       renderTimeline(data.timeline || {}, isToday);
+      renderFocusBreakdown(data);
       renderDevices(data.devices || []);
     }
 
@@ -1870,7 +2078,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         const badgeClass = type === "pc" ? "badge-pc" : (type === "tv" ? "badge-tv" : "badge-phone");
         const icon = type === "pc" ? SVG_PC : (type === "tv" ? SVG_TV : SVG_PHONE);
         const apps = (dev.top_apps || []).slice(0, 3).map(a =>
-          `<span class="app-pill">${escapeHtml(a.app_name)} (${escapeHtml(a.formatted)})</span>`
+          `<button type="button" class="app-pill app-pill-btn" data-cat-app="${escapeHtml(a.app_name)}" data-cat-val="${escapeHtml(a.category || 'Other')}" title="Category: ${escapeHtml(a.category || 'Other')} (click to change)">${escapeHtml(a.app_name)} (${escapeHtml(a.formatted)})</button>`
         ).join("");
 
         const isThisPc = (type === "pc" && localPcId && dev.device_id === localPcId);
@@ -1914,6 +2122,126 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           }
         });
       });
+
+      container.querySelectorAll("button[data-cat-app]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openCategoryModal(btn.getAttribute("data-cat-app"), btn.getAttribute("data-cat-val"));
+        });
+      });
+    }
+
+    function renderFocusBreakdown(data) {
+      const badge = document.getElementById("focusScoreBadge");
+      const bar = document.getElementById("focusBar");
+      const grid = document.getElementById("focusCategoriesGrid");
+      const appsWrap = document.getElementById("focusAppsWrap");
+      const appsList = document.getElementById("focusAppsList");
+      if (!badge || !bar || !grid) return;
+
+      const score = data.focus_score_percent !== undefined ? Number(data.focus_score_percent) : 0.0;
+      const cats = Array.isArray(data.categories) ? data.categories : [];
+      const totalSec = cats.reduce((acc, c) => acc + (Number(c.seconds) || 0), 0);
+
+      let badgeColor = "#8E8E93";
+      if (totalSec > 0) {
+        if (score >= 60) badgeColor = "#30D158";
+        else if (score >= 35) badgeColor = "#0A84FF";
+        else badgeColor = "#FF9F0A";
+      }
+      badge.innerText = `${score.toFixed(1)}% Focus`;
+      badge.style.color = badgeColor;
+      badge.style.background = `${badgeColor}22`;
+
+      if (totalSec <= 0) {
+        bar.innerHTML = `<div class="focus-bar-seg" style="width: 100%; background: rgba(255,255,255,0.08);"></div>`;
+        grid.innerHTML = `<div style="grid-column: 1 / -1; color: var(--text-muted); font-size: 12px;">No app activity recorded for this day yet.</div>`;
+        if (appsWrap) appsWrap.style.display = "none";
+        return;
+      }
+
+      bar.innerHTML = cats
+        .filter(c => Number(c.seconds) > 0)
+        .map(c => `<div class="focus-bar-seg" style="width: ${Math.max(2, Number(c.percent) || 0)}%; background: ${escapeHtml(c.color || '#8E8E93')};" title="${escapeHtml(c.category)}: ${escapeHtml(c.formatted)} (${c.percent}%)"></div>`)
+        .join("");
+
+      grid.innerHTML = cats.map(c => `
+        <div class="focus-cat-item">
+          <span class="focus-cat-name">
+            <span class="focus-cat-dot" style="background: ${escapeHtml(c.color || '#8E8E93')};"></span>
+            <span>${escapeHtml(c.category)}</span>
+          </span>
+          <span>${escapeHtml(c.formatted)} (${c.percent}%)</span>
+        </div>
+      `).join("");
+
+      const apps = Array.isArray(data.classified_apps) ? data.classified_apps : [];
+      if (appsWrap && appsList) {
+        if (apps.length === 0) {
+          appsWrap.style.display = "none";
+        } else {
+          appsWrap.style.display = "flex";
+          appsList.innerHTML = apps.slice(0, 8).map(a => `
+            <button type="button" class="focus-app-chip" data-cat-app="${escapeHtml(a.app_name)}" data-cat-val="${escapeHtml(a.category)}" title="${escapeHtml(a.formatted)} · Click to reclassify">
+              <span class="focus-cat-dot" style="background: ${escapeHtml(a.color || '#8E8E93')};"></span>
+              <span>${escapeHtml(a.app_name)}</span>
+              <span class="focus-app-chip-tag">${escapeHtml(a.category)}</span>
+            </button>
+          `).join("");
+          appsList.querySelectorAll("button[data-cat-app]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              openCategoryModal(btn.getAttribute("data-cat-app"), btn.getAttribute("data-cat-val"));
+            });
+          });
+        }
+      }
+    }
+
+    function openCategoryModal(appName, currentCategory) {
+      const modal = document.getElementById("categoryModal");
+      const label = document.getElementById("categoryModalAppName");
+      if (!modal || !appName) return;
+      pendingCategoryApp = appName;
+      if (label) label.innerText = appName;
+      modal.querySelectorAll("button[data-cat-choice]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-cat-choice") === currentCategory);
+      });
+      modal.style.display = "flex";
+    }
+
+    function closeCategoryModal() {
+      pendingCategoryApp = null;
+      const modal = document.getElementById("categoryModal");
+      if (modal) {
+        modal.style.display = "none";
+      }
+    }
+
+    async function submitCategoryOverride(category) {
+      if (!pendingCategoryApp) return;
+      const appName = pendingCategoryApp;
+      try {
+        const res = await fetch("/api/categories/override", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ app_name: appName, category }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          closeCategoryModal();
+          showToast(
+            category === "Auto"
+              ? `Reset "${appName}" to automatic (${data.category}).`
+              : `Moved "${appName}" to ${data.category}.`
+          );
+          calculateReality(true);
+        } else if (res.status === 403) {
+          showToast("Categories can only be changed from the host PC.", true);
+        } else {
+          showToast("Could not update app category.", true);
+        }
+      } catch (e) {
+        showToast("Could not connect to Reality Hub.", true);
+      }
     }
 
     function openDeleteModal(deviceId, deviceName) {
