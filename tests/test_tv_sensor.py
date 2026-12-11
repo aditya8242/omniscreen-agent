@@ -184,4 +184,4 @@ def test_flush_now_groups_sessions_and_handles_errors(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sensor._http, "post", failing_post)
     assert sensor.flush_now() == 0
- "nested" / "config.json"
+ 
