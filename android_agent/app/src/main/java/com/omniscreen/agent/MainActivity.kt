@@ -44,9 +44,11 @@ class MainActivity : Activity() {
     private lateinit var previewDurationText: TextView
     private lateinit var previewAppsText: TextView
     private lateinit var combinedTimeText: TextView
+    private lateinit var combinedGoalText: TextView
     private lateinit var combinedSyncMetaText: TextView
     private lateinit var combinedMetricsText: TextView
     private lateinit var combinedSsiBadge: TextView
+    private lateinit var combinedFocusBadge: TextView
     private lateinit var combinedDevicesContainer: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -166,6 +168,16 @@ class MainActivity : Activity() {
             }
             addView(combinedTimeText)
 
+            combinedGoalText = TextView(this@MainActivity).apply {
+                text = ""
+                textSize = 11f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.parseColor("#98989E"))
+                setPadding(0, 0, 0, 6)
+                visibility = View.GONE
+            }
+            addView(combinedGoalText)
+
             combinedMetricsText = TextView(this@MainActivity).apply {
                 text = "Tap Sync to PC below on Wi-Fi to see your combined screen time."
                 textSize = 12f
@@ -173,6 +185,16 @@ class MainActivity : Activity() {
                 setPadding(0, 0, 0, 10)
             }
             addView(combinedMetricsText)
+
+            val badgeRow = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                val rowLp = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 0, 0, 12) }
+                layoutParams = rowLp
+            }
 
             combinedSsiBadge = TextView(this@MainActivity).apply {
                 text = ""
@@ -183,10 +205,20 @@ class MainActivity : Activity() {
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(0, 0, 0, 12) }
+                ).apply { setMargins(0, 0, 12, 0) }
                 layoutParams = lp
             }
-            addView(combinedSsiBadge)
+            badgeRow.addView(combinedSsiBadge)
+
+            combinedFocusBadge = TextView(this@MainActivity).apply {
+                text = ""
+                textSize = 11f
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(20, 8, 20, 8)
+                visibility = View.GONE
+            }
+            badgeRow.addView(combinedFocusBadge)
+            addView(badgeRow)
 
             combinedDevicesContainer = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -370,17 +402,31 @@ class MainActivity : Activity() {
         renderCombinedReality(cached?.first, cached?.second ?: 0L)
     }
 
+    private fun formatGoalMinutes(totalMinutes: Int): String {
+        val mins = totalMinutes.coerceAtLeast(0)
+        val hours = mins / 60
+        val remMins = mins % 60
+        return when {
+            hours > 0 && remMins > 0 -> "${hours}h ${remMins}m"
+            hours > 0 -> "${hours}h"
+            else -> "${remMins}m"
+        }
+    }
+
     private fun renderCombinedReality(reality: JSONObject?, syncTimestampMs: Long) {
         combinedDevicesContainer.removeAllViews()
         if (reality == null) {
             combinedTimeText.text = "--"
+            combinedGoalText.visibility = View.GONE
             combinedSyncMetaText.text = "On-demand sync"
             combinedMetricsText.text = "Tap Sync to PC below when connected to Wi-Fi to view your combined screen time."
             combinedSsiBadge.visibility = View.GONE
+            combinedFocusBadge.visibility = View.GONE
             return
         }
 
         val trueFormatted = reality.optString("true_exposure_formatted", "0m")
+        val trueSeconds = reality.optDouble("true_exposure_seconds", 0.0)
         val rawFormatted = reality.optString("raw_total_formatted", "0m")
         val overlapFormatted = reality.optString("second_screening_formatted", "0m")
         val ssiPercent = reality.optDouble("ssi_percent", 0.0)
@@ -388,6 +434,21 @@ class MainActivity : Activity() {
         val ssiColorHex = reality.optString("ssi_color", "#30D158")
 
         combinedTimeText.text = trueFormatted
+        val settingsObj = reality.optJSONObject("settings")
+        val goalMins = settingsObj?.optInt("daily_goal_minutes", 480) ?: 480
+        val goalSec = (goalMins * 60.0).coerceAtLeast(1800.0)
+        val goalPct = Math.round((trueSeconds / goalSec) * 100.0).toInt()
+        val isOverGoal = trueSeconds > goalSec
+        combinedGoalText.text = if (isOverGoal) {
+            "Goal: ${formatGoalMinutes(goalMins)} ($goalPct% - over target)"
+        } else {
+            "Goal: ${formatGoalMinutes(goalMins)} ($goalPct%)"
+        }
+        combinedGoalText.setTextColor(
+            Color.parseColor(if (isOverGoal) "#FF9F0A" else "#98989E")
+        )
+        combinedGoalText.visibility = View.VISIBLE
+
         combinedSyncMetaText.text = if (syncTimestampMs > 0L) {
             "Synced ${SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(syncTimestampMs))}"
         } else {
@@ -405,6 +466,24 @@ class MainActivity : Activity() {
         combinedSsiBadge.setTextColor(parsedColor)
         combinedSsiBadge.background = createCapsuleDrawable(bgAlphaColor, 999f)
         combinedSsiBadge.visibility = View.VISIBLE
+
+        if (reality.has("focus_score_percent")) {
+            val focusPct = reality.optDouble("focus_score_percent", 0.0)
+            val focusHex = when {
+                trueSeconds <= 0.0 -> "#8E8E93"
+                focusPct >= 60.0 -> "#30D158"
+                focusPct >= 35.0 -> "#0A84FF"
+                else -> "#FF9F0A"
+            }
+            val focusColor = Color.parseColor(focusHex)
+            val focusBg = Color.argb(38, Color.red(focusColor), Color.green(focusColor), Color.blue(focusColor))
+            combinedFocusBadge.text = "${String.format(Locale.US, "%.1f", focusPct)}% Focus"
+            combinedFocusBadge.setTextColor(focusColor)
+            combinedFocusBadge.background = createCapsuleDrawable(focusBg, 999f)
+            combinedFocusBadge.visibility = View.VISIBLE
+        } else {
+            combinedFocusBadge.visibility = View.GONE
+        }
 
         val devices = reality.optJSONArray("devices") ?: return
         for (i in 0 until devices.length()) {
