@@ -79,6 +79,8 @@ def test_api_sync_and_reality(client):
     assert isinstance(sync_body.get("reality"), dict)
     assert "true_exposure_formatted" in sync_body["reality"]
     assert "devices" in sync_body["reality"]
+    assert sync_body["reality"]["settings"]["daily_goal_minutes"] == 480
+    assert "focus_score_percent" in sync_body["reality"]
 
     from datetime import datetime
     date_str = datetime.fromtimestamp(1731810000.0).strftime("%Y-%m-%d")
