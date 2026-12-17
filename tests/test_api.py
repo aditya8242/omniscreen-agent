@@ -493,3 +493,68 @@ def test_api_categories_override_focus_score_and_ui(client):
     assert "submitCategoryOverride" in dash_html
 
 
+def test_api_apps_leaderboard_and_dashboard_ui(client):
+    from hub.database import get_day_boundaries
+
+    day_start, _, date_str = get_day_boundaries(None)
+    assert client.post(
+        "/api/sync",
+        json={
+            "device_id": "pc-lb",
+            "device_name": "Desktop",
+            "device_type": "pc",
+            "sessions": [
+                {"start_ts": day_start + 1000, "end_ts": day_start + 2800, "app_name": "VS Code"},
+                {"start_ts": day_start + 3000, "end_ts": day_start + 4200, "app_name": "YouTube"},
+            ],
+        },
+    ).status_code == 200
+    assert client.post(
+        "/api/sync",
+        json={
+            "device_id": "mob-lb",
+            "device_name": "Phone",
+            "device_type": "android",
+            "sessions": [
+                {"start_ts": day_start + 5000, "end_ts": day_start + 7400, "app_name": "YouTube"},
+            ],
+        },
+    ).status_code == 200
+
+    res_all = client.get(f"/api/apps?date={date_str}")
+    assert res_all.status_code == 200
+    body = res_all.json()
+    assert body["date"] == date_str
+    assert body["device_id"] is None
+    assert body["app_count"] == 2
+    assert body["total_seconds"] == 5400.0
+    assert [a["app_name"] for a in body["apps"]] == ["YouTube", "VS Code"]
+    assert body["apps"][0]["seconds"] == 3600.0
+    assert body["apps"][0]["share_percent"] == 66.7
+    assert body["apps"][0]["category"] == "Leisure"
+    assert [d["device_name"] for d in body["apps"][0]["devices"]] == ["Phone", "Desktop"]
+
+    # Override reflects in /api/apps
+    assert client.post("/api/categories/override", json={"app_name": "YouTube", "category": "Focus"}).status_code == 200
+    res_filtered = client.get(f"/api/apps?date={date_str}&device_id=mob-lb")
+    assert res_filtered.status_code == 200
+    fbody = res_filtered.json()
+    assert fbody["app_count"] == 1
+    assert fbody["apps"][0]["app_name"] == "YouTube"
+    assert fbody["apps"][0]["category"] == "Focus"
+    assert fbody["apps"][0]["is_overridden"] is True
+    assert fbody["apps"][0]["share_percent"] == 100.0
+    assert len(fbody["devices"]) == 2
+
+    # Invalid date returns 422
+    assert client.get("/api/apps?date=not-a-date").status_code == 422
+
+    # Dashboard includes App Leaderboard card and handlers
+    dash_html = client.get("/").text
+    assert 'id="appLeaderboardCard"' in dash_html
+    assert 'id="leaderboardSearchInput"' in dash_html
+    assert 'id="leaderboardDeviceFilter"' in dash_html
+    assert 'id="leaderboardToggleBtn"' in dash_html
+    assert "loadAppLeaderboard" in dash_html
+
+

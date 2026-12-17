@@ -33,7 +33,7 @@ from hub.database import (
     delete_app_category_override,
 )
 from hub.categories import VALID_CATEGORIES, classify_app
-from hub.overlap import compute_reality, format_duration, _clean_app_display_name
+from hub.overlap import compute_reality, compute_app_leaderboard, format_duration, _clean_app_display_name
 from hub.dashboard import DASHBOARD_HTML
 from hub.network import get_active_lan_ip
 from hub.paths import get_bundle_assets_dir
@@ -565,6 +565,30 @@ def get_history(
 @app.get("/api/devices")
 def list_devices():
     return {"devices": get_all_devices()}
+
+
+@app.get("/api/apps")
+def get_apps_leaderboard(
+    date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    device_id: Optional[str] = Query(None),
+):
+    """Return cross-device ranked app usage breakdown for a day, optionally filtered by device_id."""
+    try:
+        day_start_ts, day_end_ts, date_str = get_day_boundaries(date)
+        sessions = get_sessions_for_day(date_str)
+        category_overrides = get_app_category_overrides()
+        return compute_app_leaderboard(
+            sessions,
+            day_start_ts,
+            day_end_ts,
+            date_str=date_str,
+            device_id=device_id,
+            category_overrides=category_overrides,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid date: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not compute app leaderboard: {str(e)}")
 
 
 @app.get("/api/settings")

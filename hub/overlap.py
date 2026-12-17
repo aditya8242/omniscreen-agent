@@ -321,3 +321,135 @@ def compute_reality(
             "overlap": _serialize_timeline_segments(second_screening_intersections, day_start_ts, day_end_ts),
         },
     }
+
+
+def _preferred_app_label(existing: str, candidate: str) -> str:
+    """Prefer mixed/upper-case display names over plain lowercase variants."""
+    if existing.islower() and not candidate.islower():
+        return candidate
+    return existing
+
+
+def compute_app_leaderboard(
+    sessions: List[Dict[str, Any]],
+    day_start_ts: float,
+    day_end_ts: float,
+    date_str: str = "",
+    device_id: Optional[str] = None,
+    category_overrides: Optional[Dict[str, str]] = None,
+) -> Dict[str, Any]:
+    """Aggregate ranked per-app screen time across all devices (or one device_id) for a day."""
+    target_device_id = (device_id or "").strip() or None
+    seen_devices: Dict[str, Dict[str, str]] = {}
+    app_buckets: Dict[str, Dict[str, Any]] = {}
+
+    for s in sessions:
+        start = max(day_start_ts, float(s["start_ts"]))
+        end = min(day_end_ts, float(s["end_ts"]))
+        if end <= start:
+            continue
+
+        dev_id = str(s["device_id"])
+        dev_type = str(s.get("device_type", "pc")).lower()
+        dev_name = str(s.get("device_name", dev_id))
+        if dev_id not in seen_devices:
+            seen_devices[dev_id] = {
+                "device_id": dev_id,
+                "device_name": dev_name,
+                "device_type": dev_type,
+            }
+
+        if target_device_id and dev_id != target_device_id:
+            continue
+
+        app_name = _clean_app_display_name(str(s.get("app_name", "Unknown")), dev_type)
+        app_key = normalize_app_key(app_name)
+        dur = end - start
+
+        bucket = app_buckets.get(app_key)
+        if bucket is None:
+            is_override = bool(
+                category_overrides and (
+                    app_key in category_overrides or app_name.strip().lower() in category_overrides
+                )
+            )
+            cat = classify_app(app_name, dev_type, category_overrides)
+            bucket = {
+                "app_key": app_key,
+                "app_name": app_name,
+                "category": cat,
+                "color": CATEGORY_COLORS[cat],
+                "is_overridden": is_override,
+                "seconds": 0.0,
+                "session_count": 0,
+                "devices": {},
+            }
+            app_buckets[app_key] = bucket
+        else:
+            bucket["app_name"] = _preferred_app_label(bucket["app_name"], app_name)
+
+        bucket["seconds"] += dur
+        bucket["session_count"] += 1
+
+        dev_entry = bucket["devices"].get(dev_id)
+        if dev_entry is None:
+            dev_entry = {
+                "device_id": dev_id,
+                "device_name": dev_name,
+                "device_type": dev_type,
+                "seconds": 0.0,
+            }
+            bucket["devices"][dev_id] = dev_entry
+        dev_entry["seconds"] += dur
+
+    grand_total = sum(b["seconds"] for b in app_buckets.values())
+    ranked_rows = sorted(
+        app_buckets.values(),
+        key=lambda b: (-b["seconds"], b["app_name"].lower()),
+    )
+
+    apps: List[Dict[str, Any]] = []
+    for idx, bucket in enumerate(ranked_rows, start=1):
+        sec = round(bucket["seconds"], 1)
+        share_pct = round((bucket["seconds"] / grand_total) * 100.0, 1) if grand_total > 0 else 0.0
+        dev_breakdown = [
+            {
+                "device_id": d["device_id"],
+                "device_name": d["device_name"],
+                "device_type": d["device_type"],
+                "seconds": round(d["seconds"], 1),
+                "formatted": format_duration(d["seconds"]),
+            }
+            for d in sorted(
+                bucket["devices"].values(),
+                key=lambda item: (-item["seconds"], item["device_name"].lower()),
+            )
+        ]
+        apps.append({
+            "rank": idx,
+            "app_key": bucket["app_key"],
+            "app_name": bucket["app_name"],
+            "category": bucket["category"],
+            "color": bucket["color"],
+            "is_overridden": bucket["is_overridden"],
+            "seconds": sec,
+            "formatted": format_duration(bucket["seconds"]),
+            "share_percent": share_pct,
+            "session_count": bucket["session_count"],
+            "devices": dev_breakdown,
+        })
+
+    available_devices = sorted(
+        seen_devices.values(),
+        key=lambda d: (d["device_name"].lower(), d["device_id"]),
+    )
+
+    return {
+        "date": date_str,
+        "device_id": target_device_id,
+        "total_seconds": round(grand_total, 1),
+        "total_formatted": format_duration(grand_total),
+        "app_count": len(apps),
+        "devices": available_devices,
+        "apps": apps,
+    }

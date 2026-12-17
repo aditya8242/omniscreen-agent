@@ -187,7 +187,7 @@ Every binary distributed in releases is cryptographically hashed and scanned acr
 - [x] Multi-day history navigation and 7-day True Exposure trend chart
 - [x] 24-hour cross-device overlap timeline swimlanes
 - [x] Local app categorization and Focus Score engine
-- [ ] Unified cross-device app leaderboard breakdown
+- [x] Unified cross-device app leaderboard breakdown
 - [x] Persistent daily screen exposure goal and local preferences API (#9)
 - [ ] **OmniLock:** Open-source cross-device synchronized focus enforcement protocol
 - [ ] Native macOS (Quartz/CoreGraphics) foreground agent
