@@ -530,6 +530,197 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       background: rgba(10, 132, 255, 0.16);
     }
 
+    /* Unified Cross-Device App Leaderboard Card */
+    .leaderboard-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .leaderboard-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .leaderboard-search {
+      flex: 1 1 150px;
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--text-primary);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .leaderboard-search:focus, .leaderboard-select:focus {
+      border-color: var(--blue);
+    }
+
+    .leaderboard-search::placeholder {
+      color: var(--text-muted);
+    }
+
+    .leaderboard-select {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--text-primary);
+      font-family: inherit;
+      outline: none;
+      max-width: 170px;
+      cursor: pointer;
+    }
+
+    .leaderboard-select option {
+      background: #1C1C1E;
+      color: #FFFFFF;
+    }
+
+    .leaderboard-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .leaderboard-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .leaderboard-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .leaderboard-app-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .leaderboard-rank {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 20px;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    .leaderboard-app-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .leaderboard-app-btn:hover {
+      color: var(--blue);
+    }
+
+    .leaderboard-cat-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .leaderboard-metrics {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    .leaderboard-share {
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-left: 4px;
+    }
+
+    .leaderboard-bar-track {
+      height: 5px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .leaderboard-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s var(--ease-spring);
+    }
+
+    .leaderboard-devices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .leaderboard-dev-badge {
+      font-size: 10px;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    .leaderboard-expand-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      color: var(--text-secondary);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .leaderboard-expand-btn:hover {
+      background: rgba(255, 255, 255, 0.10);
+      color: var(--text-primary);
+    }
+
     /* Section Headers */
     .section-title-row {
       display: flex;
@@ -1481,6 +1672,32 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
     </div>
 
+    <!-- 4d. Unified Cross-Device App Leaderboard Card -->
+    <div class="leaderboard-card" id="appLeaderboardCard">
+      <div class="ssi-top-row">
+        <div class="ssi-label">App Usage Leaderboard</div>
+        <div id="leaderboardSummaryBadge" class="ssi-badge" style="background: rgba(10, 132, 255, 0.14); color: var(--blue);">0 apps</div>
+      </div>
+      <div class="leaderboard-controls">
+        <input
+          type="text"
+          id="leaderboardSearchInput"
+          class="leaderboard-search"
+          placeholder="Search apps..."
+          oninput="onLeaderboardFilterInput(this.value)"
+        />
+        <select id="leaderboardDeviceFilter" class="leaderboard-select" onchange="onLeaderboardDeviceChange(this.value)">
+          <option value="">All Devices</option>
+        </select>
+      </div>
+      <div class="leaderboard-list" id="leaderboardRows">
+        <div style="color: var(--text-muted); font-size: 12px;">Loading app leaderboard...</div>
+      </div>
+      <button type="button" id="leaderboardToggleBtn" class="leaderboard-expand-btn" style="display: none;" onclick="toggleLeaderboardExpand()">
+        Show all apps
+      </button>
+    </div>
+
     <!-- 5. Connected Devices Section -->
     <div class="section-title-row">
       <div class="section-title">Connected Devices</div>
@@ -1700,6 +1917,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     let devicesById = {};
     let latestRealityData = null;
     let latestHistoryData = null;
+    let latestLeaderboardData = null;
+    let selectedLeaderboardDeviceId = "";
+    let leaderboardSearchQuery = "";
+    let leaderboardExpanded = false;
     let currentSettings = { daily_goal_minutes: 480, ssi_alert_threshold: 25.0 };
     let toastTimer = null;
 
@@ -1866,6 +2087,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           setHubOnlineState(true);
           renderReality(data);
           loadHistoryTrend();
+          loadAppLeaderboard();
         } else {
           setHubOnlineState(false);
           if (!silent) showToast("Unable to read metrics from Reality Hub.", true);
@@ -2192,6 +2414,137 @@ DASHBOARD_HTML = """<!DOCTYPE html>
               openCategoryModal(btn.getAttribute("data-cat-app"), btn.getAttribute("data-cat-val"));
             });
           });
+        }
+      }
+    }
+
+    async function loadAppLeaderboard() {
+      try {
+        const params = new URLSearchParams();
+        if (selectedDate) {
+          params.set("date", selectedDate);
+        }
+        if (selectedLeaderboardDeviceId) {
+          params.set("device_id", selectedLeaderboardDeviceId);
+        }
+        const qs = params.toString();
+        const url = qs ? `/api/apps?${qs}` : "/api/apps";
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        latestLeaderboardData = data;
+        syncLeaderboardDeviceOptions(Array.isArray(data.devices) ? data.devices : []);
+        renderAppLeaderboard(data);
+      } catch (e) {}
+    }
+
+    function syncLeaderboardDeviceOptions(devices) {
+      const sel = document.getElementById("leaderboardDeviceFilter");
+      if (!sel) return;
+      const validIds = new Set(devices.map(d => d.device_id));
+      if (selectedLeaderboardDeviceId && !validIds.has(selectedLeaderboardDeviceId)) {
+        selectedLeaderboardDeviceId = "";
+        loadAppLeaderboard();
+        return;
+      }
+      const options = ['<option value="">All Devices</option>'].concat(
+        devices.map(d => `<option value="${escapeHtml(d.device_id)}">${escapeHtml(d.device_name)}</option>`)
+      );
+      sel.innerHTML = options.join("");
+      sel.value = selectedLeaderboardDeviceId;
+    }
+
+    function onLeaderboardFilterInput(val) {
+      leaderboardSearchQuery = (val || "").trim().toLowerCase();
+      if (latestLeaderboardData) {
+        renderAppLeaderboard(latestLeaderboardData);
+      }
+    }
+
+    function onLeaderboardDeviceChange(devId) {
+      selectedLeaderboardDeviceId = devId || "";
+      leaderboardExpanded = false;
+      loadAppLeaderboard();
+    }
+
+    function toggleLeaderboardExpand() {
+      leaderboardExpanded = !leaderboardExpanded;
+      if (latestLeaderboardData) {
+        renderAppLeaderboard(latestLeaderboardData);
+      }
+    }
+
+    function renderAppLeaderboard(data) {
+      const badge = document.getElementById("leaderboardSummaryBadge");
+      const list = document.getElementById("leaderboardRows");
+      const toggleBtn = document.getElementById("leaderboardToggleBtn");
+      if (!list) return;
+
+      const allApps = Array.isArray(data.apps) ? data.apps : [];
+      if (badge) {
+        const count = Number(data.app_count || allApps.length || 0);
+        const totalFmt = data.total_formatted || "0m";
+        badge.innerText = `${count} app${count === 1 ? "" : "s"} · ${totalFmt}`;
+      }
+
+      const filtered = leaderboardSearchQuery
+        ? allApps.filter(a => (a.app_name || "").toLowerCase().includes(leaderboardSearchQuery)
+            || (a.category || "").toLowerCase().includes(leaderboardSearchQuery))
+        : allApps;
+
+      if (filtered.length === 0) {
+        if (toggleBtn) toggleBtn.style.display = "none";
+        list.innerHTML = `<div style="color: var(--text-muted); font-size: 12px;">${
+          allApps.length === 0
+            ? "No app usage recorded for this selection yet."
+            : "No apps match your search filter."
+        }</div>`;
+        return;
+      }
+
+      const isSearching = Boolean(leaderboardSearchQuery);
+      const visibleLimit = (leaderboardExpanded || isSearching) ? filtered.length : 6;
+      const visible = filtered.slice(0, visibleLimit);
+      const maxShare = Math.max(1, ...filtered.map(a => Number(a.share_percent) || 0));
+
+      list.innerHTML = visible.map(app => {
+        const color = app.color || "#8E8E93";
+        const barPct = Math.max(4, Math.round(((Number(app.share_percent) || 0) / maxShare) * 100));
+        const devBadges = (Array.isArray(app.devices) ? app.devices : []).map(d =>
+          `<span class="leaderboard-dev-badge">${escapeHtml(d.device_name)}: ${escapeHtml(d.formatted)}</span>`
+        ).join("");
+        return `
+          <div class="leaderboard-row">
+            <div class="leaderboard-row-top">
+              <div class="leaderboard-app-left">
+                <span class="leaderboard-rank">#${Number(app.rank) || 0}</span>
+                <button type="button" class="leaderboard-app-btn" data-cat-app="${escapeHtml(app.app_name)}" data-cat-val="${escapeHtml(app.category || 'Other')}" title="Click to change category">${escapeHtml(app.app_name)}</button>
+                <span class="leaderboard-cat-tag" style="color: ${escapeHtml(color)}; background: ${escapeHtml(color)}22;">${escapeHtml(app.category || "Other")}</span>
+              </div>
+              <div class="leaderboard-metrics">
+                ${escapeHtml(app.formatted)}<span class="leaderboard-share">(${app.share_percent}%)</span>
+              </div>
+            </div>
+            <div class="leaderboard-bar-track">
+              <div class="leaderboard-bar-fill" style="width: ${barPct}%; background: ${escapeHtml(color)};"></div>
+            </div>
+            ${devBadges ? `<div class="leaderboard-devices">${devBadges}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll("button[data-cat-app]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openCategoryModal(btn.getAttribute("data-cat-app"), btn.getAttribute("data-cat-val"));
+        });
+      });
+
+      if (toggleBtn) {
+        if (!isSearching && filtered.length > 6) {
+          toggleBtn.style.display = "block";
+          toggleBtn.innerText = leaderboardExpanded ? "Show top 6" : `Show all ${filtered.length} apps`;
+        } else {
+          toggleBtn.style.display = "none";
         }
       }
     }

@@ -152,3 +152,46 @@ def test_compute_reality_respects_custom_ssi_alert_threshold():
     assert zero_overlap["ssi_percent"] == 0.0
     assert zero_overlap["ssi_status"] == "Good Focus"
     assert zero_overlap["ssi_color"] == "#30D158"
+
+
+def test_compute_app_leaderboard_aggregates_and_filters_by_device():
+    from hub.overlap import compute_app_leaderboard
+
+    day_start = 1000.0
+    day_end = 10000.0
+    sessions = [
+        {"device_id": "pc1", "device_name": "Work PC", "device_type": "pc", "start_ts": 500.0, "end_ts": 2800.0, "app_name": "chrome.exe"},
+        {"device_id": "phone1", "device_name": "Pixel", "device_type": "android", "start_ts": 3000.0, "end_ts": 4200.0, "app_name": "YouTube"},
+        {"device_id": "pc1", "device_name": "Work PC", "device_type": "pc", "start_ts": 4000.0, "end_ts": 5200.0, "app_name": "YouTube"},
+        {"device_id": "pc1", "device_name": "Work PC", "device_type": "pc", "start_ts": 6000.0, "end_ts": 6600.0, "app_name": "VS Code"},
+    ]
+
+    board = compute_app_leaderboard(sessions, day_start, day_end, date_str="2026-12-17")
+    assert board["app_count"] == 3
+    assert board["total_seconds"] == 4800.0
+    assert [d["device_id"] for d in board["devices"]] == ["phone1", "pc1"]
+
+    # Ranked by duration: YouTube (2400s, 50%), Google Chrome (1800s clamped, 37.5%), VS Code (600s, 12.5%)
+    assert [a["app_name"] for a in board["apps"]] == ["YouTube", "Google Chrome", "VS Code"]
+    assert [a["rank"] for a in board["apps"]] == [1, 2, 3]
+    assert [a["share_percent"] for a in board["apps"]] == [50.0, 37.5, 12.5]
+    assert board["apps"][0]["session_count"] == 2
+    assert len(board["apps"][0]["devices"]) == 2
+
+    # Filtering by single device preserves full available_devices list while scoping app shares
+    filtered = compute_app_leaderboard(
+        sessions,
+        day_start,
+        day_end,
+        date_str="2026-12-17",
+        device_id="phone1",
+        category_overrides={"youtube": "Focus"},
+    )
+    assert filtered["device_id"] == "phone1"
+    assert filtered["app_count"] == 1
+    assert filtered["total_seconds"] == 1200.0
+    assert filtered["apps"][0]["app_name"] == "YouTube"
+    assert filtered["apps"][0]["share_percent"] == 100.0
+    assert filtered["apps"][0]["category"] == "Focus"
+    assert filtered["apps"][0]["is_overridden"] is True
+    assert len(filtered["devices"]) == 2
