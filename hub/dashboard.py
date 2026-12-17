@@ -3134,6 +3134,86 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         .replace(/'/g, "&#039;");
     }
 
+    // Gentle Apple-like momentum wheel smoothing for desktop scrolling
+    (function initFluidScroll() {
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reducedMotion) return;
+
+      let targetY = window.scrollY;
+      let currentY = window.scrollY;
+      let rafId = null;
+      let isAnimating = false;
+      let lastTime = 0;
+
+      function hasScrollableAncestor(el, deltaY) {
+        let node = el;
+        while (node && node !== document.body && node !== document.documentElement) {
+          const overflowY = window.getComputedStyle(node).overflowY;
+          if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) {
+            const atTop = node.scrollTop <= 0 && deltaY < 0;
+            const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 1 && deltaY > 0;
+            if (!atTop && !atBottom) return true;
+          }
+          node = node.parentElement;
+        }
+        return false;
+      }
+
+      function step(now) {
+        const dt = lastTime ? Math.min((now - lastTime) / 16.667, 2.5) : 1;
+        lastTime = now;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        targetY = Math.max(0, Math.min(targetY, maxScroll));
+
+        const diff = targetY - currentY;
+        if (Math.abs(diff) < 0.4) {
+          currentY = targetY;
+          window.scrollTo({ top: targetY, behavior: "auto" });
+          isAnimating = false;
+          rafId = null;
+          lastTime = 0;
+          return;
+        }
+
+        const factor = 1 - Math.pow(1 - 0.11, dt);
+        currentY += diff * factor;
+        window.scrollTo({ top: currentY, behavior: "auto" });
+        rafId = window.requestAnimationFrame(step);
+      }
+
+      window.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        if (e.target && e.target.closest && e.target.closest(".modal-overlay")) return;
+        if (hasScrollableAncestor(e.target, e.deltaY)) return;
+
+        let dy = e.deltaY;
+        if (e.deltaMode === 1) dy *= 24;
+        else if (e.deltaMode === 2) dy *= window.innerHeight * 0.85;
+        dy *= 0.68;
+
+        e.preventDefault();
+        if (!isAnimating) {
+          currentY = window.scrollY;
+          targetY = currentY;
+          isAnimating = true;
+        }
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        targetY = Math.max(0, Math.min(targetY + dy, maxScroll));
+        if (!rafId) {
+          lastTime = 0;
+          rafId = window.requestAnimationFrame(step);
+        }
+      }, { passive: false });
+
+      window.addEventListener("scroll", () => {
+        if (!isAnimating) {
+          currentY = window.scrollY;
+          targetY = window.scrollY;
+        }
+      }, { passive: true });
+    })();
+
     // Initial load and silent background refresh
     syncDateNavUI();
     calculateReality(true);
