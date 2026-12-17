@@ -558,5 +558,6 @@ def test_api_apps_leaderboard_and_dashboard_ui(client):
     assert "<select id=\"leaderboardDeviceFilter\"" not in dash_html
     assert 'id="leaderboardToggleBtn"' in dash_html
     assert "loadAppLeaderboard" in dash_html
+    assert "initFluidScroll" in dash_html
 
 
