@@ -554,6 +554,8 @@ def test_api_apps_leaderboard_and_dashboard_ui(client):
     assert 'id="appLeaderboardCard"' in dash_html
     assert 'id="leaderboardSearchInput"' in dash_html
     assert 'id="leaderboardDeviceFilter"' in dash_html
+    assert 'class="leaderboard-device-pills"' in dash_html
+    assert "<select id=\"leaderboardDeviceFilter\"" not in dash_html
     assert 'id="leaderboardToggleBtn"' in dash_html
     assert "loadAppLeaderboard" in dash_html
 

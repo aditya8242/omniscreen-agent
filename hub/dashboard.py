@@ -559,13 +559,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       border-radius: 10px;
       padding: 7px 10px;
       font-size: 12px;
-      color: var(--text-primary);
+      color: var(--text-main);
       font-family: inherit;
       outline: none;
       transition: border-color 0.15s;
     }
 
-    .leaderboard-search:focus, .leaderboard-select:focus {
+    .leaderboard-search:focus {
       border-color: var(--blue);
     }
 
@@ -573,22 +573,37 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       color: var(--text-muted);
     }
 
-    .leaderboard-select {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 12px;
-      color: var(--text-primary);
-      font-family: inherit;
-      outline: none;
-      max-width: 170px;
-      cursor: pointer;
+    .leaderboard-device-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
     }
 
-    .leaderboard-select option {
-      background: #1C1C1E;
-      color: #FFFFFF;
+    .leaderboard-dev-pill {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .leaderboard-dev-pill:hover {
+      border-color: rgba(255, 255, 255, 0.24);
+      color: var(--text-main);
+    }
+
+    .leaderboard-dev-pill.active {
+      background: rgba(10, 132, 255, 0.18);
+      border-color: rgba(10, 132, 255, 0.55);
+      color: var(--blue);
     }
 
     .leaderboard-list {
@@ -1686,9 +1701,9 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           placeholder="Search apps..."
           oninput="onLeaderboardFilterInput(this.value)"
         />
-        <select id="leaderboardDeviceFilter" class="leaderboard-select" onchange="onLeaderboardDeviceChange(this.value)">
-          <option value="">All Devices</option>
-        </select>
+        <div id="leaderboardDeviceFilter" class="leaderboard-device-pills" role="group" aria-label="Filter apps by device">
+          <button type="button" class="leaderboard-dev-pill active" data-device-id="">All Devices</button>
+        </div>
       </div>
       <div class="leaderboard-list" id="leaderboardRows">
         <div style="color: var(--text-muted); font-size: 12px;">Loading app leaderboard...</div>
@@ -2439,19 +2454,32 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }
 
     function syncLeaderboardDeviceOptions(devices) {
-      const sel = document.getElementById("leaderboardDeviceFilter");
-      if (!sel) return;
+      const wrap = document.getElementById("leaderboardDeviceFilter");
+      if (!wrap) return;
       const validIds = new Set(devices.map(d => d.device_id));
       if (selectedLeaderboardDeviceId && !validIds.has(selectedLeaderboardDeviceId)) {
         selectedLeaderboardDeviceId = "";
         loadAppLeaderboard();
         return;
       }
-      const options = ['<option value="">All Devices</option>'].concat(
-        devices.map(d => `<option value="${escapeHtml(d.device_id)}">${escapeHtml(d.device_name)}</option>`)
+      const pills = [
+        `<button type="button" class="leaderboard-dev-pill${selectedLeaderboardDeviceId === "" ? " active" : ""}" data-device-id="">All Devices</button>`
+      ].concat(
+        devices.map(d => {
+          const active = selectedLeaderboardDeviceId === d.device_id ? " active" : "";
+          return `<button type="button" class="leaderboard-dev-pill${active}" data-device-id="${escapeHtml(d.device_id)}">${escapeHtml(d.device_name)}</button>`;
+        })
       );
-      sel.innerHTML = options.join("");
-      sel.value = selectedLeaderboardDeviceId;
+      wrap.innerHTML = pills.join("");
+    }
+
+    const leaderboardFilterWrap = document.getElementById("leaderboardDeviceFilter");
+    if (leaderboardFilterWrap) {
+      leaderboardFilterWrap.addEventListener("click", (e) => {
+        const btn = e.target.closest(".leaderboard-dev-pill");
+        if (!btn) return;
+        onLeaderboardDeviceChange(btn.dataset.deviceId || "");
+      });
     }
 
     function onLeaderboardFilterInput(val) {
