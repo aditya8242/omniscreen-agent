@@ -59,6 +59,8 @@ class MainActivity : Activity() {
         val scrollView = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#000000"))
             isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_ALWAYS
         }
 
         val rootLayout = LinearLayout(this).apply {
@@ -73,6 +75,7 @@ class MainActivity : Activity() {
         val titleText = TextView(this).apply {
             text = "OmniScreen"
             textSize = 28f
+            letterSpacing = -0.02f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
@@ -90,7 +93,7 @@ class MainActivity : Activity() {
         rootLayout.addView(subtitleText)
 
         // 2. Permission Alert Card (Hidden when permission is granted)
-        permissionCard = createCard(Color.parseColor("#1C1C1E"), Color.parseColor("#FF453A")).apply {
+        permissionCard = createCard(Color.parseColor("#141417"), Color.argb(120, 255, 69, 58)).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
 
@@ -134,7 +137,8 @@ class MainActivity : Activity() {
         rootLayout.addView(permissionCard)
 
         // 3A. Combined Reality Card (Bidirectional All-Devices Snapshot — On-Demand Sync Only)
-        val combinedCard = createCard(Color.parseColor("#141417"), Color.parseColor("#2C2C2E")).apply {
+        val hairlineBorder = Color.argb(24, 255, 255, 255)
+        val combinedCard = createCard(Color.parseColor("#141417"), hairlineBorder).apply {
             orientation = LinearLayout.VERTICAL
 
             val headerRow = LinearLayout(this@MainActivity).apply {
@@ -145,6 +149,7 @@ class MainActivity : Activity() {
             val combinedLabel = TextView(this@MainActivity).apply {
                 text = "ALL DEVICES COMBINED"
                 textSize = 10f
+                letterSpacing = 0.06f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.parseColor("#0A84FF"))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -228,12 +233,13 @@ class MainActivity : Activity() {
         rootLayout.addView(combinedCard)
 
         // 3B. This Device Live Card (Always Local, Even Offline)
-        val previewCard = createCard(Color.parseColor("#1C1C1E"), Color.parseColor("#2C2C2E")).apply {
+        val previewCard = createCard(Color.parseColor("#141417"), hairlineBorder).apply {
             orientation = LinearLayout.VERTICAL
 
             val cardLabel = TextView(this@MainActivity).apply {
                 text = "THIS DEVICE TODAY (LOCAL)"
                 textSize = 10f
+                letterSpacing = 0.06f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.parseColor("#8E8E93"))
             }
@@ -258,12 +264,13 @@ class MainActivity : Activity() {
         rootLayout.addView(previewCard)
 
         // 4. Connection & Pairing Card
-        val pairingCard = createCard(Color.parseColor("#1C1C1E"), Color.parseColor("#2C2C2E")).apply {
+        val pairingCard = createCard(Color.parseColor("#141417"), hairlineBorder).apply {
             orientation = LinearLayout.VERTICAL
 
             val devLabel = TextView(this@MainActivity).apply {
                 text = "DEVICE DISPLAY NAME"
                 textSize = 10f
+                letterSpacing = 0.06f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.parseColor("#8E8E93"))
                 setPadding(0, 0, 0, 8)
@@ -275,7 +282,7 @@ class MainActivity : Activity() {
                 setText(HubSyncWorker.getResolvedDeviceName(this@MainActivity))
                 setTextColor(Color.WHITE)
                 setHintTextColor(Color.parseColor("#636366"))
-                background = createCapsuleDrawable(Color.parseColor("#2C2C2E"), 14f)
+                background = createCapsuleDrawable(Color.parseColor("#1C1C20"), 20f)
                 setPadding(28, 20, 28, 20)
                 textSize = 14f
                 addTextChangedListener(object : android.text.TextWatcher {
@@ -294,6 +301,7 @@ class MainActivity : Activity() {
             val cardLabel = TextView(this@MainActivity).apply {
                 text = "PAIR WITH YOUR PC"
                 textSize = 10f
+                letterSpacing = 0.06f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.parseColor("#8E8E93"))
                 setPadding(0, 18, 0, 12)
@@ -303,7 +311,7 @@ class MainActivity : Activity() {
             // Auto-Detect 1-Tap Button
             autoDetectButton = Button(this@MainActivity).apply {
                 text = "Auto-Detect PC Hub"
-                background = createCapsuleDrawable(Color.parseColor("#0A84FF"), 24f)
+                background = createCapsuleDrawable(Color.parseColor("#0A84FF"), 999f)
                 setTextColor(Color.WHITE)
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
@@ -326,7 +334,7 @@ class MainActivity : Activity() {
                 setText(prefs.getString("hub_address", "10.175.204.103:8765"))
                 setTextColor(Color.WHITE)
                 setHintTextColor(Color.parseColor("#636366"))
-                background = createCapsuleDrawable(Color.parseColor("#2C2C2E"), 14f)
+                background = createCapsuleDrawable(Color.parseColor("#1C1C20"), 20f)
                 setPadding(28, 22, 28, 22)
                 textSize = 14f
             }
@@ -337,7 +345,7 @@ class MainActivity : Activity() {
         // 5. Sync Action Button
         syncButton = Button(this).apply {
             text = "Sync to PC Now"
-            background = createCapsuleDrawable(Color.parseColor("#30D158"), 28f)
+            background = createCapsuleDrawable(Color.parseColor("#30D158"), 999f)
             setTextColor(Color.BLACK)
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
@@ -494,7 +502,11 @@ class MainActivity : Activity() {
 
             val rowCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = createCapsuleDrawable(Color.parseColor("#1C1C20"), 18f)
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#1C1C20"))
+                    cornerRadius = 26f
+                    setStroke(2, Color.argb(18, 255, 255, 255))
+                }
                 setPadding(24, 18, 24, 18)
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -557,7 +569,7 @@ class MainActivity : Activity() {
         return LinearLayout(this).apply {
             val drawable = GradientDrawable().apply {
                 setColor(bgColor)
-                cornerRadius = 32f
+                cornerRadius = 38f
                 setStroke(2, borderColor)
             }
             background = drawable

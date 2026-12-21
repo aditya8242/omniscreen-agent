@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 import qrcode
-from typing import List, Optional, Callable, Literal
+from typing import Any, Callable, Dict, List, Literal, Optional
 from fastapi import FastAPI, Query, HTTPException, Request, Depends
 from fastapi.responses import HTMLResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -41,6 +41,7 @@ from hub.paths import get_bundle_assets_dir
 _tv_sensor_ref = None
 _lan_ip_override: Optional[str] = None
 _shutdown_callback: Optional[Callable[[], None]] = None
+_settings_callback: Optional[Callable[[Dict[str, Any]], None]] = None
 
 IPV4_RE = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$")
 
@@ -59,6 +60,11 @@ def set_lan_ip(ip: Optional[str]):
 def set_shutdown_callback(cb: Optional[Callable[[], None]]):
     global _shutdown_callback
     _shutdown_callback = cb
+
+
+def set_settings_callback(cb: Optional[Callable[[Dict[str, Any]], None]]):
+    global _settings_callback
+    _settings_callback = cb
 
 
 def get_lan_ip() -> str:
@@ -168,6 +174,7 @@ class ManualTVPayload(BaseModel):
 class SettingsPayload(BaseModel):
     daily_goal_minutes: Optional[int] = Field(default=None, ge=30, le=1440)
     ssi_alert_threshold: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    idle_timeout_minutes: Optional[int] = Field(default=None, ge=1, le=60)
 
     @field_validator("ssi_alert_threshold")
     @classmethod
@@ -600,6 +607,11 @@ def read_settings():
 def save_settings(payload: SettingsPayload):
     updates = payload.model_dump(exclude_none=True)
     updated = update_settings(updates)
+    if _settings_callback:
+        try:
+            _settings_callback(updated)
+        except Exception:
+            pass
     return {
         "status": "ok",
         "message": "Local preferences saved.",
