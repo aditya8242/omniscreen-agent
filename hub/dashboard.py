@@ -11,8 +11,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   <style>
     :root {
       --bg: #000000;
-      --card-bg: rgba(20, 20, 24, 0.78);
-      --card-secondary: rgba(28, 28, 34, 0.85);
+      --card-bg: rgba(20, 20, 23, 0.94);
+      --card-secondary: rgba(28, 28, 32, 0.92);
       --card-border: rgba(255, 255, 255, 0.08);
       --card-border-hover: rgba(255, 255, 255, 0.16);
       --card-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
@@ -156,8 +156,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       border-radius: 20px;
       padding: 20px;
       box-shadow: var(--card-shadow);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
       position: relative;
     }
 
@@ -298,8 +296,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       border-radius: 18px;
       padding: 16px 18px;
       box-shadow: var(--card-shadow);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
       transition: border-color 0.2s ease, transform 0.2s var(--ease-spring);
     }
 
@@ -340,8 +336,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       flex-direction: column;
       gap: 8px;
       box-shadow: var(--card-shadow);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
     }
 
     .ssi-top-row {
@@ -388,8 +382,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       flex-direction: column;
       gap: 11px;
       box-shadow: var(--card-shadow);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
     }
 
     .focus-bar-track {
@@ -540,8 +532,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       flex-direction: column;
       gap: 11px;
       box-shadow: var(--card-shadow);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
     }
 
     .leaderboard-controls {
@@ -789,8 +779,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       flex-direction: column;
       gap: 10px;
       box-shadow: var(--card-shadow);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease-spring), box-shadow 0.2s var(--ease-spring);
     }
 
@@ -1199,8 +1187,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       border-radius: 16px;
       padding: 8px 12px;
       box-shadow: var(--card-shadow);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
     }
 
     .date-nav-btn {
@@ -1279,8 +1265,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       flex-direction: column;
       gap: 12px;
       box-shadow: var(--card-shadow);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
     }
 
     .history-header {
@@ -1424,8 +1408,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       flex-direction: column;
       gap: 11px;
       box-shadow: var(--card-shadow);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
     }
 
     .timeline-readout {
@@ -1877,6 +1859,18 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <span class="settings-field-hint">0 - 100%</span>
       </div>
       <input type="number" id="inputSsiThreshold" class="modal-input" min="0" max="100" step="0.5" value="25.0" onkeydown="if(event.key==='Enter') saveSettingsModal()">
+      <div class="settings-field-label">
+        <span>Auto-Pause When Idle (minutes)</span>
+        <span class="settings-field-hint">1 - 60m</span>
+      </div>
+      <div class="leaderboard-device-pills" id="idlePresetPills" style="margin-bottom: 8px;">
+        <button type="button" class="leaderboard-dev-pill" data-idle-mins="2" onclick="selectIdlePreset(2)">2m</button>
+        <button type="button" class="leaderboard-dev-pill active" data-idle-mins="3" onclick="selectIdlePreset(3)">3m</button>
+        <button type="button" class="leaderboard-dev-pill" data-idle-mins="5" onclick="selectIdlePreset(5)">5m</button>
+        <button type="button" class="leaderboard-dev-pill" data-idle-mins="10" onclick="selectIdlePreset(10)">10m</button>
+        <button type="button" class="leaderboard-dev-pill" data-idle-mins="15" onclick="selectIdlePreset(15)">15m</button>
+      </div>
+      <input type="number" id="inputIdleTimeout" class="modal-input" min="1" max="60" step="1" value="3" oninput="syncIdlePresetHighlight()" onkeydown="if(event.key==='Enter') saveSettingsModal()">
       <div class="modal-actions">
         <button class="modal-btn modal-btn-cancel" onclick="closeSettingsModal()">Cancel</button>
         <button class="modal-btn modal-btn-primary" id="btnSaveSettings" onclick="saveSettingsModal()">Save Preferences</button>
@@ -1936,7 +1930,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     let selectedLeaderboardDeviceId = "";
     let leaderboardSearchQuery = "";
     let leaderboardExpanded = false;
-    let currentSettings = { daily_goal_minutes: 480, ssi_alert_threshold: 25.0 };
+    let currentSettings = { daily_goal_minutes: 480, ssi_alert_threshold: 25.0, idle_timeout_minutes: 3 };
     let toastTimer = null;
 
     function getTodayLocalDateStr() {
@@ -2209,6 +2203,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         currentSettings = {
           daily_goal_minutes: Number(data.settings.daily_goal_minutes) || 480,
           ssi_alert_threshold: data.settings.ssi_alert_threshold !== undefined ? Number(data.settings.ssi_alert_threshold) : 25.0,
+          idle_timeout_minutes: Number(data.settings.idle_timeout_minutes) || 3,
         };
       }
       const goalMinutes = currentSettings.daily_goal_minutes || 480;
@@ -2871,14 +2866,30 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         : "30 - 1440 mins";
     }
 
+    function syncIdlePresetHighlight() {
+      const val = parseInt((document.getElementById("inputIdleTimeout") || {}).value || "", 10);
+      document.querySelectorAll("#idlePresetPills .leaderboard-dev-pill").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.idleMins) === val);
+      });
+    }
+
+    function selectIdlePreset(mins) {
+      const idleInput = document.getElementById("inputIdleTimeout");
+      if (idleInput) idleInput.value = mins;
+      syncIdlePresetHighlight();
+    }
+
     async function openSettingsModal() {
       const modal = document.getElementById("settingsModal");
       const goalInput = document.getElementById("inputDailyGoal");
       const ssiInput = document.getElementById("inputSsiThreshold");
+      const idleInput = document.getElementById("inputIdleTimeout");
       if (!modal) return;
 
       if (goalInput) goalInput.value = currentSettings.daily_goal_minutes;
       if (ssiInput) ssiInput.value = currentSettings.ssi_alert_threshold;
+      if (idleInput) idleInput.value = currentSettings.idle_timeout_minutes || 3;
+      syncIdlePresetHighlight();
       updateGoalPreview();
       modal.style.display = "flex";
 
@@ -2889,9 +2900,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           currentSettings = {
             daily_goal_minutes: Number(data.daily_goal_minutes) || 480,
             ssi_alert_threshold: data.ssi_alert_threshold !== undefined ? Number(data.ssi_alert_threshold) : 25.0,
+            idle_timeout_minutes: Number(data.idle_timeout_minutes) || 3,
           };
           if (goalInput) goalInput.value = currentSettings.daily_goal_minutes;
           if (ssiInput) ssiInput.value = currentSettings.ssi_alert_threshold;
+          if (idleInput) idleInput.value = currentSettings.idle_timeout_minutes;
+          syncIdlePresetHighlight();
           updateGoalPreview();
         }
       } catch (e) {}
@@ -2907,8 +2921,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     async function saveSettingsModal() {
       const goalInput = document.getElementById("inputDailyGoal");
       const ssiInput = document.getElementById("inputSsiThreshold");
+      const idleInput = document.getElementById("inputIdleTimeout");
       const dailyGoal = parseInt(goalInput ? goalInput.value : "", 10);
       const ssiThreshold = parseFloat(ssiInput ? ssiInput.value : "");
+      const idleTimeout = parseInt(idleInput ? idleInput.value : "", 10);
 
       if (!Number.isFinite(dailyGoal) || dailyGoal < 30 || dailyGoal > 1440) {
         showToast("Daily goal must be between 30 and 1440 minutes.", true);
@@ -2916,6 +2932,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       }
       if (!Number.isFinite(ssiThreshold) || ssiThreshold < 0 || ssiThreshold > 100) {
         showToast("Overlap alert limit must be between 0 and 100%.", true);
+        return;
+      }
+      if (!Number.isFinite(idleTimeout) || idleTimeout < 1 || idleTimeout > 60) {
+        showToast("Auto-pause timeout must be between 1 and 60 minutes.", true);
         return;
       }
 
@@ -2926,6 +2946,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           body: JSON.stringify({
             daily_goal_minutes: dailyGoal,
             ssi_alert_threshold: ssiThreshold,
+            idle_timeout_minutes: idleTimeout,
           }),
         });
         if (res.ok) {
@@ -3134,7 +3155,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         .replace(/'/g, "&#039;");
     }
 
-    // Gentle Apple-like momentum wheel smoothing for desktop scrolling
+    // Apple-like fluid momentum scrolling for both precision trackpad and discrete mouse wheel
     (function initFluidScroll() {
       const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reducedMotion) return;
@@ -3144,6 +3165,18 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       let rafId = null;
       let isAnimating = false;
       let lastTime = 0;
+      let smoothRate = 0.105;
+
+      function stopFluidScroll() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        isAnimating = false;
+        lastTime = 0;
+        currentY = window.scrollY;
+        targetY = currentY;
+      }
 
       function hasScrollableAncestor(el, deltaY) {
         let node = el;
@@ -3166,7 +3199,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         targetY = Math.max(0, Math.min(targetY, maxScroll));
 
         const diff = targetY - currentY;
-        if (Math.abs(diff) < 0.4) {
+        if (Math.abs(diff) < 0.35) {
           currentY = targetY;
           window.scrollTo({ top: targetY, behavior: "auto" });
           isAnimating = false;
@@ -3175,7 +3208,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           return;
         }
 
-        const factor = 1 - Math.pow(1 - 0.11, dt);
+        const factor = 1 - Math.pow(1 - smoothRate, dt);
         currentY += diff * factor;
         window.scrollTo({ top: currentY, behavior: "auto" });
         rafId = window.requestAnimationFrame(step);
@@ -3186,11 +3219,21 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
         if (e.target && e.target.closest && e.target.closest(".modal-overlay")) return;
         if (hasScrollableAncestor(e.target, e.deltaY)) return;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (maxScroll <= 0) return;
 
         let dy = e.deltaY;
+        const isTrackpad = e.deltaMode === 0 && Math.abs(dy) < 42;
         if (e.deltaMode === 1) dy *= 24;
         else if (e.deltaMode === 2) dy *= window.innerHeight * 0.85;
-        dy *= 0.68;
+
+        if (isTrackpad) {
+          dy *= 0.88;
+          smoothRate = 0.26;
+        } else {
+          dy *= 0.62;
+          smoothRate = 0.105;
+        }
 
         e.preventDefault();
         if (!isAnimating) {
@@ -3198,7 +3241,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           targetY = currentY;
           isAnimating = true;
         }
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
         targetY = Math.max(0, Math.min(targetY + dy, maxScroll));
         if (!rafId) {
           lastTime = 0;
@@ -3212,6 +3254,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           targetY = window.scrollY;
         }
       }, { passive: true });
+      window.addEventListener("touchstart", stopFluidScroll, { passive: true });
+      window.addEventListener("keydown", (e) => {
+        if (["PageUp", "PageDown", "Home", "End", "Space", "ArrowUp", "ArrowDown"].includes(e.code)) {
+          stopFluidScroll();
+        }
+      });
+      window.addEventListener("resize", stopFluidScroll, { passive: true });
     })();
 
     // Initial load and silent background refresh

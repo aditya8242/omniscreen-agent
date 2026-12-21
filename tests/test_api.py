@@ -330,12 +330,13 @@ def test_api_settings_read_update_and_validation(client):
     assert res_default.json() == {
         "daily_goal_minutes": 480,
         "ssi_alert_threshold": 25.0,
+        "idle_timeout_minutes": 3,
     }
 
     # 2. Full update persists across subsequent GET
     res_update = client.post(
         "/api/settings",
-        json={"daily_goal_minutes": 360, "ssi_alert_threshold": 20.0},
+        json={"daily_goal_minutes": 360, "ssi_alert_threshold": 20.0, "idle_timeout_minutes": 5},
     )
     assert res_update.status_code == 200
     update_body = res_update.json()
@@ -343,6 +344,7 @@ def test_api_settings_read_update_and_validation(client):
     assert update_body["settings"] == {
         "daily_goal_minutes": 360,
         "ssi_alert_threshold": 20.0,
+        "idle_timeout_minutes": 5,
     }
 
     res_persisted = client.get("/api/settings")
@@ -350,6 +352,7 @@ def test_api_settings_read_update_and_validation(client):
     assert res_persisted.json() == {
         "daily_goal_minutes": 360,
         "ssi_alert_threshold": 20.0,
+        "idle_timeout_minutes": 5,
     }
 
     # 3. Partial update preserves untouched preference keys
@@ -358,16 +361,17 @@ def test_api_settings_read_update_and_validation(client):
     assert client.get("/api/settings").json() == {
         "daily_goal_minutes": 600,
         "ssi_alert_threshold": 20.0,
+        "idle_timeout_minutes": 5,
     }
 
     # 4. Boundary values (min/max) accepted
     assert client.post(
         "/api/settings",
-        json={"daily_goal_minutes": 30, "ssi_alert_threshold": 0.0},
+        json={"daily_goal_minutes": 30, "ssi_alert_threshold": 0.0, "idle_timeout_minutes": 1},
     ).status_code == 200
     assert client.post(
         "/api/settings",
-        json={"daily_goal_minutes": 1440, "ssi_alert_threshold": 100.0},
+        json={"daily_goal_minutes": 1440, "ssi_alert_threshold": 100.0, "idle_timeout_minutes": 60},
     ).status_code == 200
 
     # 5. Out-of-bounds and invalid types return 422 and do not overwrite saved values
@@ -376,10 +380,14 @@ def test_api_settings_read_update_and_validation(client):
     assert client.post("/api/settings", json={"daily_goal_minutes": "eight hours"}).status_code == 422
     assert client.post("/api/settings", json={"ssi_alert_threshold": -0.5}).status_code == 422
     assert client.post("/api/settings", json={"ssi_alert_threshold": 101.0}).status_code == 422
+    assert client.post("/api/settings", json={"idle_timeout_minutes": 0}).status_code == 422
+    assert client.post("/api/settings", json={"idle_timeout_minutes": 61}).status_code == 422
+    assert client.post("/api/settings", json={"idle_timeout_minutes": "three"}).status_code == 422
 
     assert client.get("/api/settings").json() == {
         "daily_goal_minutes": 1440,
         "ssi_alert_threshold": 100.0,
+        "idle_timeout_minutes": 60,
     }
 
 
@@ -413,7 +421,7 @@ def test_api_settings_applied_to_reality_and_dashboard(client):
 
     # Default threshold (25.0%) marks 33.3% as High Overlap
     res_default = client.get(f"/api/reality?date={date_str}").json()
-    assert res_default["settings"] == {"daily_goal_minutes": 480, "ssi_alert_threshold": 25.0}
+    assert res_default["settings"] == {"daily_goal_minutes": 480, "ssi_alert_threshold": 25.0, "idle_timeout_minutes": 3}
     assert res_default["ssi_status"] == "High Overlap"
 
     # Raising SSI threshold to 45.0% and setting custom goal propagates to /api/reality & /api/history
@@ -423,7 +431,7 @@ def test_api_settings_applied_to_reality_and_dashboard(client):
     ).status_code == 200
 
     res_updated = client.get(f"/api/reality?date={date_str}").json()
-    assert res_updated["settings"] == {"daily_goal_minutes": 360, "ssi_alert_threshold": 45.0}
+    assert res_updated["settings"] == {"daily_goal_minutes": 360, "ssi_alert_threshold": 45.0, "idle_timeout_minutes": 3}
     assert res_updated["ssi_status"] == "Some Overlap"
 
     hist_days = client.get(f"/api/history?days=1&end_date={date_str}").json()["history"]
@@ -431,6 +439,8 @@ def test_api_settings_applied_to_reality_and_dashboard(client):
 
     dash_html = client.get("/").text
     assert 'id="settingsModal"' in dash_html
+    assert 'id="inputIdleTimeout"' in dash_html
+    assert 'id="idlePresetPills"' in dash_html
     assert 'id="heroGoalPill"' in dash_html
     assert "saveSettingsModal" in dash_html
     assert "openSettingsModal" in dash_html

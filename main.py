@@ -17,9 +17,9 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from hub.paths import get_user_data_dir, is_frozen
-from hub.database import init_db
+from hub.database import init_db, get_settings
 from hub.network import get_active_lan_ip
-from hub.server import app, set_tv_sensor, set_lan_ip, set_shutdown_callback
+from hub.server import app, set_tv_sensor, set_lan_ip, set_shutdown_callback, set_settings_callback
 from hub.discovery import UDPDiscoveryResponder
 from hub.tray import OmniScreenTray, ensure_default_autostart_once
 from agents.win32_agent import Win32ScreenAgent
@@ -199,7 +199,17 @@ def main():
     _safe_print("--> Running quietly in System Tray. Right-click tray icon to open or quit.\n")
 
     # 4. Start Engine A: Win32 Desktop Agent (sleep/hibernation/lock-screen resilient)
-    win32_agent = Win32ScreenAgent(hub_url=local_url)
+    initial_settings = get_settings()
+    idle_mins = max(1, int(initial_settings.get("idle_timeout_minutes", 3)))
+    win32_agent = Win32ScreenAgent(
+        hub_url=local_url,
+        idle_threshold_seconds=float(idle_mins * 60),
+    )
+    set_settings_callback(
+        lambda s: win32_agent.set_idle_threshold_seconds(
+            max(1, int(s.get("idle_timeout_minutes", 3))) * 60.0
+        )
+    )
     win32_agent.start_background()
 
     # 5. Start Engine C: Smart TV Network Presence Sensor

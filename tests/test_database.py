@@ -153,15 +153,16 @@ def test_database_settings_defaults_and_persistence(temp_db):
     from hub.database import get_settings, update_settings
 
     defaults = get_settings(db_path=temp_db)
-    assert defaults == {"daily_goal_minutes": 480, "ssi_alert_threshold": 25.0}
+    assert defaults == {"daily_goal_minutes": 480, "ssi_alert_threshold": 25.0, "idle_timeout_minutes": 3}
     assert isinstance(defaults["daily_goal_minutes"], int)
     assert isinstance(defaults["ssi_alert_threshold"], float)
+    assert isinstance(defaults["idle_timeout_minutes"], int)
 
     # Partial update preserves existing defaults
     after_goal = update_settings({"daily_goal_minutes": 360}, db_path=temp_db)
-    assert after_goal == {"daily_goal_minutes": 360, "ssi_alert_threshold": 25.0}
+    assert after_goal == {"daily_goal_minutes": 360, "ssi_alert_threshold": 25.0, "idle_timeout_minutes": 3}
 
-    # Subsequent update persists across fresh reads
-    after_ssi = update_settings({"ssi_alert_threshold": 18.5}, db_path=temp_db)
-    assert after_ssi == {"daily_goal_minutes": 360, "ssi_alert_threshold": 18.5}
-    assert get_settings(db_path=temp_db) == {"daily_goal_minutes": 360, "ssi_alert_threshold": 18.5}
+    # Subsequent updates persist across fresh reads
+    after_ssi = update_settings({"ssi_alert_threshold": 18.5, "idle_timeout_minutes": 5}, db_path=temp_db)
+    assert after_ssi == {"daily_goal_minutes": 360, "ssi_alert_threshold": 18.5, "idle_timeout_minutes": 5}
+    assert get_settings(db_path=temp_db) == {"daily_goal_minutes": 360, "ssi_alert_threshold": 18.5, "idle_timeout_minutes": 5}

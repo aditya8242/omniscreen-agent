@@ -94,7 +94,7 @@ class Win32ScreenAgent:
         device_id: Optional[str] = None,
         device_name: Optional[str] = None,
         poll_interval: float = 3.0,
-        idle_threshold_seconds: float = 300.0,
+        idle_threshold_seconds: float = 180.0,
         flush_interval_seconds: float = 60.0
     ):
         self.hub_url = hub_url.rstrip("/")
@@ -125,6 +125,10 @@ class Win32ScreenAgent:
 
         self._buffer: List[Dict[str, Any]] = []
         self._last_flush_ts = time.time()
+
+    def set_idle_threshold_seconds(self, seconds: float):
+        with self._lock:
+            self.idle_threshold_sec = max(30.0, float(seconds))
 
     def _get_idle_seconds(self) -> float:
         if not IS_WINDOWS or not user32 or not kernel32:
@@ -228,12 +232,15 @@ class Win32ScreenAgent:
 
     def flush_now(self) -> int:
         now = time.time()
+        idle_sec = self._get_idle_seconds()
         with self._lock:
             if self._session_start_ts and not self._is_idle and self._current_app:
-                # Cap open interval cleanly if a sleep gap hasn't been processed yet
-                cap_end = now
-                if self._last_tick_ts and (now - self._last_tick_ts > 20.0):
-                    cap_end = self._last_tick_ts
+                # Cap open interval cleanly on sleep gap or unconfirmed idle tail
+                sleep_gap = bool(self._last_tick_ts and (now - self._last_tick_ts > 20.0))
+                cap_end = self._last_tick_ts if sleep_gap else now
+                if idle_sec > self.poll_interval:
+                    confirmed_end = max(self._session_start_ts, now - idle_sec)
+                    cap_end = min(cap_end, confirmed_end)
                 if cap_end > self._session_start_ts + 1.0:
                     self._buffer.append({
                         "start_ts": round(self._session_start_ts, 2),
@@ -241,7 +248,7 @@ class Win32ScreenAgent:
                         "app_name": self._current_app,
                         "category": "workstation"
                     })
-                    self._session_start_ts = now if cap_end == now else None
+                    self._session_start_ts = None if sleep_gap else cap_end
 
             if not self._buffer:
                 return 0
@@ -327,8 +334,9 @@ class Win32ScreenAgent:
             self._current_app = active_app
             self._session_start_ts = now
         elif active_app != self._current_app:
-            if self._session_start_ts:
-                self._record_interval(self._current_app, self._session_start_ts, now)
+            switch_end = max(self._session_start_ts or now, now - idle_sec) if idle_sec > self.poll_interval else now
+            if self._session_start_ts and switch_end > self._session_start_ts:
+                self._record_interval(self._current_app, self._session_start_ts, switch_end)
             self._current_app = active_app
             self._session_start_ts = now
 
