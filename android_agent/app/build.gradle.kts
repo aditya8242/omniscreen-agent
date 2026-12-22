@@ -11,8 +11,8 @@ android {
         applicationId = "com.omniscreen.agent"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.9.0-beta"
+        versionCode = 4
+        versionName = "0.9.5-beta"
     }
 
     signingConfigs {
