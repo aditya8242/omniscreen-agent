@@ -54,7 +54,7 @@
       color: var(--text-pure);
       font-family: var(--font-sans);
       line-height: 1.55;
-      overflow-x: hidden;
+      overflow-x: clip;
       width: 100%;
       max-width: 100%;
       scroll-behavior: smooth;
@@ -796,6 +796,325 @@
       top: 0;
       bottom: 0;
       border-radius: 999px;
+      transition: left 0.25s var(--spring-easing), width 0.25s var(--spring-easing);
+    }
+
+    /* Interactive Hub Preview Enhancements */
+    .hub-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 18px 0;
+    }
+
+    .hub-status-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-steel);
+      background: var(--obsidian-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      padding: 3px 9px;
+    }
+
+    .hub-status-pill strong {
+      color: var(--text-pure);
+      font-weight: 700;
+    }
+
+    .hub-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin: 12px 18px 0;
+      padding: 4px;
+      background: var(--obsidian-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 11px;
+    }
+
+    .hub-tab-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-steel);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.18s var(--spring-easing), color 0.18s var(--spring-easing);
+    }
+
+    .hub-tab-btn:hover {
+      color: var(--text-pure);
+    }
+
+    .hub-tab-btn.active {
+      background: var(--obsidian-pill);
+      color: var(--text-pure);
+      box-shadow: var(--border-specular-soft);
+    }
+
+    .hub-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hub-panel.active {
+      display: flex;
+    }
+
+    .tl-card, .focus-card, .lb-card {
+      background: var(--obsidian-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--border-specular-soft);
+    }
+
+    .tl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .tl-lane {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--text-steel);
+    }
+
+    .tl-track {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tl-seg {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .tl-seg:hover {
+      opacity: 0.9;
+      transform: scaleY(1.12);
+    }
+
+    .tl-axis {
+      display: flex;
+      justify-content: space-between;
+      margin-left: 82px;
+      margin-top: 6px;
+      font-size: 9.5px;
+      color: var(--text-dim);
+    }
+
+    .tl-inspect {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--obsidian-subtle);
+      border: 1px solid var(--border-hairline);
+      font-size: 11px;
+      color: var(--text-steel);
+    }
+
+    .tl-inspect strong {
+      color: var(--text-pure);
+    }
+
+    .focus-chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .focus-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-pure);
+      cursor: pointer;
+      transition: border-color 0.16s, background 0.16s, transform 0.12s;
+    }
+
+    .focus-chip:hover {
+      border-color: var(--border-hairline-bright);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .focus-chip:active {
+      transform: scale(0.97);
+    }
+
+    .focus-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .focus-cat {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-steel);
+    }
+
+    .lb-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+
+    .lb-pill {
+      appearance: none;
+      background: var(--obsidian-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-steel);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.16s, color 0.16s, border-color 0.16s;
+    }
+
+    .lb-pill.active {
+      background: var(--accent-retina-blue);
+      border-color: var(--accent-retina-blue);
+      color: #FFFFFF;
+    }
+
+    .lb-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lb-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .lb-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-pure);
+    }
+
+    .lb-bar-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+    }
+
+    .lb-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s var(--spring-easing);
+    }
+
+    /* Interactive Overlap Slider */
+    .overlap-control {
+      margin-top: 18px;
+      padding: 14px 16px;
+      background: var(--obsidian-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .overlap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .overlap-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-pure);
+    }
+
+    .overlap-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: var(--accent-amber-glow);
+      background: var(--accent-amber-badge);
+      border: 1px solid rgba(255, 159, 10, 0.28);
+    }
+
+    .overlap-slider {
+      width: 100%;
+      accent-color: var(--accent-retina-blue);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .overlap-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* Subtle Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.65s var(--spring-easing), transform 0.65s var(--spring-easing);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      .t-bar, .lb-bar-fill {
+        transition: none;
+      }
     }
 
     /* Headings */
@@ -1428,7 +1747,7 @@
 
         <div class="beta-pill">
           <span class="pulse-dot"></span>
-          <span>v0.9 Beta</span>
+          <span>v0.9.5 Beta</span>
         </div>
 
         <button class="menu-toggle" id="menuToggle" aria-label="Toggle Menu" aria-expanded="false">
@@ -1497,7 +1816,7 @@
       <!-- Floating CSS Reality Hub Mockup -->
       <div class="mockup-backdrop">
         <div class="mockup-ambient-glow"></div>
-        <div class="hub-mockup">
+        <div class="hub-mockup" id="hubPreview">
           <div class="hub-header">
             <div class="hub-header-left">
               <div class="window-dots">
@@ -1513,112 +1832,218 @@
             </div>
           </div>
 
+          <div class="hub-meta-strip">
+            <span class="hub-status-pill tabular">Goal: <strong>8h 00m</strong></span>
+            <span class="hub-status-pill tabular">Auto-Pause: <strong>3m Idle</strong></span>
+            <span class="hub-status-pill">Store: <strong>Local SQLite</strong></span>
+          </div>
+
+          <div class="hub-tabs" role="tablist" aria-label="Reality Hub Preview Tabs">
+            <button class="hub-tab-btn active" type="button" role="tab" aria-selected="true" data-hub-tab="overview">Overview</button>
+            <button class="hub-tab-btn" type="button" role="tab" aria-selected="false" data-hub-tab="timeline">24h Timeline</button>
+            <button class="hub-tab-btn" type="button" role="tab" aria-selected="false" data-hub-tab="focus">Focus &amp; Apps</button>
+          </div>
+
           <div class="hub-body">
-            <!-- Multi-Screen Overlap -->
-            <div class="hub-index-card">
-              <div class="hub-index-top">
-                <span class="hub-index-title">Multi-Screen Overlap</span>
-                <span class="hub-index-pill tabular">0.8% Good Focus</span>
+            <!-- Panel 1: Overview -->
+            <div class="hub-panel active" data-hub-panel="overview">
+              <div class="hub-index-card">
+                <div class="hub-index-top">
+                  <span class="hub-index-title">Multi-Screen Overlap</span>
+                  <span class="hub-index-pill tabular" id="hubOverlapBadge">4.8% Low Overlap</span>
+                </div>
+                <p class="hub-index-desc" id="hubOverlapDesc">Combined True Exposure: 3h 26m across PC and Android with 10m concurrent use merged cleanly.</p>
               </div>
-              <p class="hub-index-desc">Low screen overlap. You mostly used one device at a time.</p>
+
+              <div class="hub-section-label">
+                <span>Connected Devices</span>
+                <span class="hub-section-link">+ Pair Mobile</span>
+              </div>
+
+              <div class="device-card">
+                <div class="device-main">
+                  <div class="device-identity">
+                    <div class="device-glyph">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="device-name">Galaxy F17 5G</div>
+                      <div class="device-type">Android 15 &bull; Digital Wellbeing Parity</div>
+                    </div>
+                  </div>
+                  <div class="device-time tabular">2h 14m</div>
+                </div>
+                <div class="device-chips">
+                  <span class="app-chip">Instagram (54m)</span>
+                  <span class="app-chip">WhatsApp (42m)</span>
+                  <span class="app-chip">Chrome (38m)</span>
+                </div>
+                <div class="device-footer">
+                  <span class="tabular">ID: android_af9fc347</span>
+                  <div class="device-actions">
+                    <span>Rename</span>
+                    <span>Remove</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="device-card">
+                <div class="device-main">
+                  <div class="device-identity">
+                    <div class="device-glyph">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="device-name">PC (mamba)</div>
+                      <div class="device-type">Windows 11 &bull; Input-Idle Protected</div>
+                    </div>
+                  </div>
+                  <div class="device-time tabular">1h 22m</div>
+                </div>
+                <div class="device-chips">
+                  <span class="app-chip">Antigravity.exe (48m)</span>
+                  <span class="app-chip">Chrome (24m)</span>
+                  <span class="app-chip">Terminal (10m)</span>
+                </div>
+                <div class="device-footer">
+                  <span class="tabular">ID: pc_mamba</span>
+                  <div class="device-actions">
+                    <span>Rename</span>
+                    <span>Remove</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tv-card">
+                <div class="tv-top">
+                  <div class="device-identity">
+                    <div class="device-glyph">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="4" width="20" height="13" rx="2"></rect>
+                        <polyline points="7 20 12 17 17 20"></polyline>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="device-name">Smart TV Monitor</div>
+                      <div class="device-type">SSDP Standby Sensor</div>
+                    </div>
+                  </div>
+                  <span class="tv-badge">LAN Ready</span>
+                </div>
+                <p class="tv-subtext">Scan local Wi-Fi while your Smart TV is powered on, or add its LAN IP directly.</p>
+              </div>
             </div>
 
-            <!-- Connected Devices List -->
-            <div class="hub-section-label">
-              <span>Connected Devices</span>
-              <span class="hub-section-link">+ Pair Mobile</span>
-            </div>
+            <!-- Panel 2: 24h Overlap Timeline -->
+            <div class="hub-panel" data-hub-panel="timeline">
+              <div class="tl-card">
+                <div class="hub-index-top">
+                  <span class="hub-index-title">24h Cross-Device Swimlanes</span>
+                  <span class="hub-index-pill tabular">Union Engine</span>
+                </div>
+                <p class="hub-index-desc">Select any block below to inspect synchronized session intervals.</p>
 
-            <!-- Phone Device Pod -->
-            <div class="device-card">
-              <div class="device-main">
-                <div class="device-identity">
-                  <div class="device-glyph">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-                      <line x1="12" y1="18" x2="12.01" y2="18"></line>
-                    </svg>
+                <div class="tl-list">
+                  <div class="tl-lane">
+                    <span>PC (mamba)</span>
+                    <div class="tl-track">
+                      <div class="tl-seg" style="left: 36%; width: 22%; background: var(--accent-retina-blue);" data-tl-info="<strong>09:15 – 11:20</strong> &bull; PC (mamba): Antigravity.exe + Chrome (Deep work block)"></div>
+                      <div class="tl-seg" style="left: 66%; width: 14%; background: var(--accent-retina-blue);" data-tl-info="<strong>15:50 – 17:15</strong> &bull; PC (mamba): Terminal + Code review"></div>
+                    </div>
                   </div>
-                  <div>
-                    <div class="device-name">Galaxy F17 5G</div>
-                    <div class="device-type">Android</div>
+                  <div class="tl-lane">
+                    <span>Galaxy F17</span>
+                    <div class="tl-track">
+                      <div class="tl-seg" style="left: 16%; width: 12%; background: var(--accent-purple-iris);" data-tl-info="<strong>07:45 – 08:40</strong> &bull; Galaxy F17 5G: Morning Chrome + WhatsApp"></div>
+                      <div class="tl-seg" style="left: 52%; width: 10%; background: var(--accent-purple-iris);" data-tl-info="<strong>12:30 – 13:15</strong> &bull; Galaxy F17 5G: Instagram (10m overlapped with PC)"></div>
+                      <div class="tl-seg" style="left: 84%; width: 11%; background: var(--accent-purple-iris);" data-tl-info="<strong>20:10 – 21:05</strong> &bull; Galaxy F17 5G: Evening reading &amp; messages"></div>
+                    </div>
+                  </div>
+                  <div class="tl-lane">
+                    <span style="color: var(--accent-aurora-green); font-weight: 700;">True Union</span>
+                    <div class="tl-track">
+                      <div class="tl-seg" style="left: 16%; width: 12%; background: var(--accent-aurora-green);" data-tl-info="<strong>Combined Morning</strong> &bull; Single screen only (0m double-counted)"></div>
+                      <div class="tl-seg" style="left: 36%; width: 26%; background: var(--accent-aurora-green);" data-tl-info="<strong>12:30 – 12:40 Overlap Merged</strong> &bull; Union engine removes 10m concurrent PC + Phone time"></div>
+                      <div class="tl-seg" style="left: 66%; width: 14%; background: var(--accent-aurora-green);" data-tl-info="<strong>Afternoon Union</strong> &bull; Pure single-screen exposure"></div>
+                      <div class="tl-seg" style="left: 84%; width: 11%; background: var(--accent-aurora-green);" data-tl-info="<strong>Evening Union</strong> &bull; Phone only after PC idle auto-pause"></div>
+                    </div>
                   </div>
                 </div>
-                <div class="device-time tabular">3h 18m</div>
-              </div>
-              <div class="device-chips">
-                <span class="app-chip">FC Mobile (2h 37m)</span>
-                <span class="app-chip">Instagram (18m)</span>
-                <span class="app-chip">Chrome (6m)</span>
-              </div>
-              <div class="device-footer">
-                <span class="tabular">ID: android_af9fc347</span>
-                <div class="device-actions">
-                  <span>Rename</span>
-                  <span>Remove</span>
-                </div>
-              </div>
-            </div>
 
-            <!-- PC Device Pod -->
-            <div class="device-card">
-              <div class="device-main">
-                <div class="device-identity">
-                  <div class="device-glyph">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                      <line x1="8" y1="21" x2="16" y2="21"></line>
-                      <line x1="12" y1="17" x2="12" y2="21"></line>
-                    </svg>
-                  </div>
-                  <div>
-                    <div class="device-name">PC (mamba)</div>
-                    <div class="device-type">PC (This PC)</div>
-                  </div>
+                <div class="tl-axis tabular">
+                  <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
                 </div>
-                <div class="device-time tabular">8m</div>
-              </div>
-              <div class="device-chips">
-                <span class="app-chip">msedge.exe (5m)</span>
-                <span class="app-chip">Antigravity.exe (2m)</span>
-                <span class="app-chip">Microsoft Edge (1m)</span>
-              </div>
-              <div class="device-footer">
-                <span class="tabular">ID: pc_mamba</span>
-                <div class="device-actions">
-                  <span>Rename</span>
-                  <span>Remove</span>
+                <div class="tl-inspect" id="tlInspect">
+                  <strong>12:30 – 12:40 Overlap Merged</strong> &bull; Click any timeline bar to inspect exact intervals.
                 </div>
               </div>
             </div>
 
-            <!-- TV Sensor Pod -->
-            <div class="tv-card">
-              <div class="tv-top">
-                <div class="device-identity">
-                  <div class="device-glyph">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="2" y="4" width="20" height="13" rx="2"></rect>
-                      <polyline points="7 20 12 17 17 20"></polyline>
-                    </svg>
-                  </div>
-                  <div>
-                    <div class="device-name">Smart TV Monitor</div>
-                    <div class="device-type">Standby Sensor</div>
-                  </div>
+            <!-- Panel 3: Focus Score & Unified App Leaderboard -->
+            <div class="hub-panel" data-hub-panel="focus">
+              <div class="focus-card">
+                <div class="hub-index-top">
+                  <span class="hub-index-title">Focus Score Engine</span>
+                  <span class="hub-index-pill tabular" id="focusScorePill">39% Focus</span>
                 </div>
-                <span class="tv-badge">Not Configured</span>
+                <p class="hub-index-desc">Click any app chip to reclassify it locally between Focus, Leisure, Communication, or Other.</p>
+                <div class="focus-chip-grid" id="focusChipGrid">
+                  <button class="focus-chip" type="button" data-app="Antigravity.exe" data-min="48" data-cat="Focus">
+                    <span class="focus-dot" style="background: var(--accent-aurora-green);"></span>
+                    <span>Antigravity.exe</span>
+                    <span class="focus-cat">Focus</span>
+                  </button>
+                  <button class="focus-chip" type="button" data-app="Chrome" data-min="62" data-cat="Focus">
+                    <span class="focus-dot" style="background: var(--accent-aurora-green);"></span>
+                    <span>Chrome</span>
+                    <span class="focus-cat">Focus</span>
+                  </button>
+                  <button class="focus-chip" type="button" data-app="Instagram" data-min="54" data-cat="Leisure">
+                    <span class="focus-dot" style="background: var(--accent-amber-glow);"></span>
+                    <span>Instagram</span>
+                    <span class="focus-cat">Leisure</span>
+                  </button>
+                  <button class="focus-chip" type="button" data-app="WhatsApp" data-min="42" data-cat="Communication">
+                    <span class="focus-dot" style="background: var(--accent-retina-blue);"></span>
+                    <span>WhatsApp</span>
+                    <span class="focus-cat">Communication</span>
+                  </button>
+                  <button class="focus-chip" type="button" data-app="Terminal" data-min="10" data-cat="Focus">
+                    <span class="focus-dot" style="background: var(--accent-aurora-green);"></span>
+                    <span>Terminal</span>
+                    <span class="focus-cat">Focus</span>
+                  </button>
+                </div>
               </div>
-              <p class="tv-subtext">Click Scan Wi-Fi while your Smart TV is turned on, or add its local IP manually.</p>
+
+              <div class="lb-card">
+                <div class="hub-index-top">
+                  <span class="hub-index-title">App Usage Leaderboard</span>
+                  <span class="hub-section-link tabular" id="lbTotalLabel">5 apps &bull; 3h 36m</span>
+                </div>
+                <div class="lb-pills" role="group" aria-label="Leaderboard Device Filter">
+                  <button class="lb-pill active" type="button" data-lb-filter="all">All Devices</button>
+                  <button class="lb-pill" type="button" data-lb-filter="pc">PC (mamba)</button>
+                  <button class="lb-pill" type="button" data-lb-filter="phone">Galaxy F17 5G</button>
+                </div>
+                <div class="lb-rows" id="lbRows"></div>
+              </div>
             </div>
 
             <!-- Primary Trigger -->
-            <button class="hub-calc-btn" type="button">
+            <button class="hub-calc-btn" id="hubCalcBtn" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
                 <polyline points="23 4 23 10 17 10"></polyline>
                 <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
               </svg>
-              <span>Calculate Reality</span>
+              <span id="hubCalcText">Calculate Reality</span>
             </button>
 
             <div class="hub-meta-foot">
@@ -1629,47 +2054,60 @@
       </div>
 
       <!-- Accurate Combined Counting -->
-      <div class="math-card">
+      <div class="math-card reveal">
         <div class="sec-label">Accurate Counting</div>
         <div style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em;">Combined Time vs. Double-Counting</div>
         <p style="color: var(--text-steel); font-size: 14px; margin-top: 4px;">
-          Devices count screen time separately. When you check your phone while sitting at your PC, normal trackers count those minutes twice. OmniScreen merges overlapping times cleanly.
+          Devices count screen time separately. Drag the slider below to simulate checking your phone while sitting at your PC and watch OmniScreen merge overlapping minutes in real time.
         </p>
+
+        <div class="overlap-control">
+          <div class="overlap-head">
+            <label class="overlap-title" for="overlapSlider">Simulate Simultaneous PC + Phone Overlap: <span id="simOverlapSliderVal" class="tabular" style="color: var(--accent-retina-blue);">1h 00m</span></label>
+            <span class="overlap-badge tabular" id="simScoreBadge">31.6% Overlap Score</span>
+          </div>
+          <input class="overlap-slider" id="overlapSlider" type="range" min="0" max="90" step="5" value="60" aria-label="Simulate overlapping phone and PC minutes">
+          <div class="overlap-scale tabular">
+            <span>0m (Sequential Use)</span>
+            <span>45m (Moderate)</span>
+            <span>1h 30m (Heavy Second-Screening)</span>
+          </div>
+        </div>
 
         <div class="timeline">
           <div class="t-row">
-            <span>Windows PC</span>
-            <div class="t-track"><div class="t-bar" style="left: 10%; width: 55%; background: var(--accent-retina-blue);"></div></div>
+            <span>Windows PC (2h 40m)</span>
+            <div class="t-track"><div class="t-bar" id="simBarPc" style="left: 10%; width: 55%; background: var(--accent-retina-blue);"></div></div>
           </div>
           <div class="t-row">
-            <span>Android Phone</span>
-            <div class="t-track"><div class="t-bar" style="left: 42%; width: 42%; background: var(--accent-purple-iris);"></div></div>
+            <span>Android Phone (1h 30m)</span>
+            <div class="t-track"><div class="t-bar" id="simBarPhone" style="left: 42%; width: 31%; background: var(--accent-purple-iris);"></div></div>
           </div>
           <div class="t-row">
             <span style="color: var(--accent-aurora-green); font-weight: 700;">Combined Total</span>
-            <div class="t-track"><div class="t-bar" style="left: 10%; width: 74%; background: linear-gradient(90deg, var(--accent-retina-blue), var(--accent-aurora-green), var(--accent-purple-iris));"></div></div>
+            <div class="t-track"><div class="t-bar" id="simBarUnion" style="left: 10%; width: 63%; background: linear-gradient(90deg, var(--accent-retina-blue), var(--accent-aurora-green), var(--accent-purple-iris));"></div></div>
           </div>
           <div class="t-row">
             <span style="color: var(--accent-amber-glow); font-weight: 700;">Overlap</span>
-            <div class="t-track"><div class="t-bar" style="left: 42%; width: 23%; background: var(--accent-amber-glow);"></div></div>
+            <div class="t-track"><div class="t-bar" id="simBarOverlap" style="left: 42%; width: 23%; background: var(--accent-amber-glow);"></div></div>
           </div>
         </div>
 
         <div class="math-grid">
           <div class="stat-box">
             <div class="stat-label">Added Separately</div>
-            <div class="stat-val tabular">4h 10m</div>
-            <div class="stat-sub">Counts every minute twice whenever you glance at your phone while using your PC.</div>
+            <div class="stat-val tabular" id="simSumVal">4h 10m</div>
+            <div class="stat-sub">Naive trackers add both clocks (2h 40m + 1h 30m), counting simultaneous minutes twice.</div>
           </div>
           <div class="stat-box" style="border-color: rgba(48, 209, 88, 0.28);">
             <div class="stat-label" style="color: var(--accent-aurora-green);">Combined Screen Time</div>
-            <div class="stat-val tabular" style="color: var(--accent-aurora-green);">3h 10m</div>
+            <div class="stat-val tabular" id="simUnionVal" style="color: var(--accent-aurora-green);">3h 10m</div>
             <div class="stat-sub">Your actual time spent looking at screens across all paired devices, with overlaps merged.</div>
           </div>
           <div class="stat-box" style="border-color: rgba(255, 159, 10, 0.28);">
             <div class="stat-label" style="color: var(--accent-amber-glow);">Screen Overlap</div>
-            <div class="stat-val tabular" style="color: var(--accent-amber-glow);">1h 00m</div>
-            <div class="stat-sub">Time spent using two screens at the exact same time.</div>
+            <div class="stat-val tabular" id="simOverlapVal" style="color: var(--accent-amber-glow);">1h 00m</div>
+            <div class="stat-sub">Minutes spent using two screens at the exact same time.</div>
           </div>
         </div>
       </div>
@@ -1682,11 +2120,11 @@
         <h2 class="sec-title">Two minutes. Zero cloud accounts.</h2>
         <p class="sec-desc">OmniScreen connects entirely over your local Wi-Fi or mobile hotspot. No remote servers ever see your usage.</p>
       </div>
-      <div class="steps-grid">
+      <div class="steps-grid reveal">
         <div class="card">
           <div class="step-num">1</div>
           <h3>Run OmniScreen on Windows</h3>
-          <p>Extract the ZIP and run OmniScreen.exe. It launches your desktop dashboard and resides quietly in the Windows System Tray, pausing tracking through sleep, hibernation, and lock screens.</p>
+          <p>Extract the ZIP keeping the folder intact and run OmniScreen\OmniScreen.exe. It launches the desktop dashboard and resides quietly in the System Tray, pausing on lock screen, sleep, or 3 minutes of input idle.</p>
         </div>
         <div class="card">
           <div class="step-num">2</div>
@@ -1709,13 +2147,13 @@
         <p class="sec-desc">Download standalone, verified executables built directly from source. Pure GPLv3 open source, zero background analytics, zero telemetry.</p>
       </div>
 
-      <div class="download-grid" id="download-cards">
+      <div class="download-grid reveal" id="download-cards">
         <!-- Windows Terminal -->
         <div class="terminal-card">
           <div>
             <div class="term-badge-row">
-              <span class="arch-tag">x64 Architecture</span>
-              <span class="size-tag tabular">24.6 MB ZIP</span>
+              <span class="arch-tag">x64 Portable Folder</span>
+              <span class="size-tag tabular">24.8 MB ZIP</span>
             </div>
             <h3 class="term-title">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
@@ -1724,7 +2162,7 @@
               <span>Windows 10 / 11</span>
             </h3>
             <p class="term-desc">
-              Standalone Windows background app. Runs quietly in the Windows System Tray, pauses when your PC sleeps or locks, and stores everything locally in SQLite.
+              Standalone portable Windows app (<code style="color:#FFFFFF;">OmniScreen\OmniScreen.exe</code> with <code style="color:#FFFFFF;">_internal/</code> runtime). Runs quietly in the System Tray, pauses on idle/lock/sleep, and stores everything locally in SQLite.
             </p>
             <ul class="term-specs">
               <li>
@@ -1733,7 +2171,7 @@
               </li>
               <li>
                 <svg class="spec-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Lock Screen &amp; Sleep Protection</span>
+                <span>3-Minute Input Idle, Lock &amp; Sleep Protection</span>
               </li>
               <li>
                 <svg class="spec-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -1751,7 +2189,7 @@
               <span>Download for Windows (.zip)</span>
             </a>
             <p class="term-footer-guidance">
-              <strong>SmartScreen Notice:</strong> Unsigned beta build (Microsoft WDSI cleared: no malware detected). On first launch, Windows SmartScreen may show a prompt. Click <strong>More info &rarr; Run anyway</strong>.
+              <strong>SmartScreen &amp; Folder Notice:</strong> Extract the full ZIP before opening <code style="color:#FFFFFF;">OmniScreen\OmniScreen.exe</code>. Unsigned open-source beta (Microsoft Defender Antivirus undetected; WDSI ID <code style="color:#FFFFFF;">3ad13939</code> submitted). If SmartScreen prompts, click <strong>More info &rarr; Run anyway</strong>.
             </p>
           </div>
         </div>
@@ -1761,7 +2199,7 @@
           <div>
             <div class="term-badge-row">
               <span class="arch-tag">ARM64 / Universal APK</span>
-              <span class="size-tag tabular">1.29 MB Direct APK</span>
+              <span class="size-tag tabular">1.30 MB Direct APK</span>
             </div>
             <h3 class="term-title">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
@@ -1804,11 +2242,11 @@
       </div>
 
       <!-- Cryptographic Verification & VirusTotal Specification -->
-      <div class="crypto-section">
+      <div class="crypto-section reveal">
         <div class="crypto-header">
           <div class="crypto-title-block">
             <h3 class="crypto-title">Cryptographic Integrity &amp; Verification</h3>
-            <p class="crypto-subtitle">Zero modifications. Verify each release against official SHA-256 digests and independent antivirus audits.</p>
+            <p class="crypto-subtitle">Zero modifications. Verify v0.9.5-beta against official SHA-256 digests and independent antivirus audits.</p>
           </div>
           <a class="nav-gh-link" href="downloads/checksums.txt" target="_blank" rel="noopener noreferrer">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1823,38 +2261,38 @@
         </div>
 
         <div class="vt-row">
-          <a class="vt-badge" href="https://www.virustotal.com/gui/file/30e6e335686682a15d28e7228a193bab2b833a39e9efb6d905389e5a98c4520f/detection" target="_blank" rel="noopener noreferrer">
+          <a class="vt-badge" href="https://www.virustotal.com/gui/file/98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3/detection" target="_blank" rel="noopener noreferrer">
             <div>
               <div class="vt-title">Android APK Release</div>
-              <div class="vt-sub">Zero detections across 66 security vendors</div>
+              <div class="vt-sub">Zero detections across 67 security vendors</div>
             </div>
-            <span class="vt-score green tabular">0 / 66 CLEAN</span>
+            <span class="vt-score green tabular">0 / 67 CLEAN</span>
           </a>
 
-          <a class="vt-badge" href="https://www.virustotal.com/gui/file/56bf5033d4c6c7ef6d37837692ed262e3014459efdd1969f479f282de825cb11/detection" target="_blank" rel="noopener noreferrer">
+          <a class="vt-badge" href="https://www.virustotal.com/gui/file/49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54/detection" target="_blank" rel="noopener noreferrer">
             <div>
               <div class="vt-title">Windows Executable</div>
               <div class="vt-sub">Microsoft Defender, Google, Bitdefender clean</div>
             </div>
-            <span class="vt-score blue tabular">68 / 71 CLEAN</span>
+            <span class="vt-score blue tabular">68 / 70 CLEAN</span>
           </a>
 
-          <div class="vt-badge">
+          <a class="vt-badge" href="https://www.microsoft.com/en-us/wdsi/submission/3ad13939-8492-43ef-856c-10beb3c79871" target="_blank" rel="noopener noreferrer">
             <div>
               <div class="vt-title">Microsoft Security Intelligence</div>
-              <div class="vt-sub">WDSI review completed (ID: 3648bbf3) &bull; Cloud &amp; Client clean</div>
+              <div class="vt-sub">Microsoft Defender Undetected &bull; WDSI ID: 3ad13939</div>
             </div>
-            <span class="vt-score green tabular">NO MALWARE</span>
-          </div>
+            <span class="vt-score green tabular">DEFENDER CLEAN</span>
+          </a>
         </div>
 
         <div class="hash-list">
           <div class="hash-pod">
             <div class="hash-info">
               <span class="hash-label">OmniScreen-Windows-Beta.zip</span>
-              <span class="hash-value" id="hash-win-zip">31ee1704f6fc2def2184649ee8ac274e10c7d046ed7a504d2b3ce79d5a51c185</span>
+              <span class="hash-value" id="hash-win-zip">3ddf86d6d8bcd60930b60147c8885064f03aa4b6c2be4ff68b55f83b60db7e4c</span>
             </div>
-            <button class="copy-btn" onclick="copyHash(this, '31ee1704f6fc2def2184649ee8ac274e10c7d046ed7a504d2b3ce79d5a51c185')" aria-label="Copy Windows ZIP SHA-256 Hash">
+            <button class="copy-btn" onclick="copyHash(this, '3ddf86d6d8bcd60930b60147c8885064f03aa4b6c2be4ff68b55f83b60db7e4c')" aria-label="Copy Windows ZIP SHA-256 Hash">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span>COPY HASH</span>
             </button>
@@ -1862,10 +2300,10 @@
 
           <div class="hash-pod">
             <div class="hash-info">
-              <span class="hash-label">OmniScreen.exe (inside ZIP)</span>
-              <span class="hash-value" id="hash-win-exe">56bf5033d4c6c7ef6d37837692ed262e3014459efdd1969f479f282de825cb11</span>
+              <span class="hash-label">OmniScreen\OmniScreen.exe (inside ZIP)</span>
+              <span class="hash-value" id="hash-win-exe">49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54</span>
             </div>
-            <button class="copy-btn" onclick="copyHash(this, '56bf5033d4c6c7ef6d37837692ed262e3014459efdd1969f479f282de825cb11')" aria-label="Copy Windows EXE SHA-256 Hash">
+            <button class="copy-btn" onclick="copyHash(this, '49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54')" aria-label="Copy Windows EXE SHA-256 Hash">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span>COPY HASH</span>
             </button>
@@ -1874,9 +2312,9 @@
           <div class="hash-pod">
             <div class="hash-info">
               <span class="hash-label">OmniScreenAgent-release.apk</span>
-              <span class="hash-value" id="hash-apk">30e6e335686682a15d28e7228a193bab2b833a39e9efb6d905389e5a98c4520f</span>
+              <span class="hash-value" id="hash-apk">98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3</span>
             </div>
-            <button class="copy-btn" onclick="copyHash(this, '30e6e335686682a15d28e7228a193bab2b833a39e9efb6d905389e5a98c4520f')" aria-label="Copy Android APK SHA-256 Hash">
+            <button class="copy-btn" onclick="copyHash(this, '98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3')" aria-label="Copy Android APK SHA-256 Hash">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span>COPY HASH</span>
             </button>
@@ -1893,7 +2331,7 @@
         <p class="sec-desc">No deceptive claims. Here is exactly what OmniScreen delivers on each operating system and where platform sandboxes draw hard boundaries.</p>
       </div>
 
-      <div class="table-card">
+      <div class="table-card reveal">
         <table>
           <thead>
             <tr>
@@ -1911,7 +2349,7 @@
                 </div>
               </td>
               <td><span class="tag tag-green">Public Beta</span></td>
-              <td>Runs quietly as a Windows System Tray daemon. Detects sleep, hibernation, lock screen transitions, and tick gaps. Stores data persistently in local SQLite (<code style="color: #FFFFFF;">%LOCALAPPDATA%\OmniScreen</code>). Unsigned beta builds require one-time SmartScreen pass.</td>
+              <td>Runs quietly as a Windows System Tray daemon. Detects sleep, hibernation, lock screen transitions, and strict 3-minute input idle gaps via Win32 hooks. Stores data locally in SQLite (<code style="color: #FFFFFF;">%LOCALAPPDATA%\OmniScreen</code>). Unsigned beta builds require one-time SmartScreen pass.</td>
             </tr>
             <tr>
               <td>
@@ -1966,7 +2404,7 @@
         <p class="sec-desc">Designed from inception with zero external cloud dependencies. Your behavioral data belongs exclusively to you.</p>
       </div>
 
-      <div class="sec-grid">
+      <div class="sec-grid reveal">
         <div class="card">
           <h3>Zero Cloud &amp; Zero Telemetry</h3>
           <p>No account logins, no telemetry SDKs, no cloud analytics. All raw timestamps and interval calculations reside in a local SQLite file on your PC. Android cloud auto-backup is explicitly disabled.</p>
@@ -1995,7 +2433,7 @@
         <a href="https://github.com/aditya8242/omniscreen-agent" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
       </div>
       <div>
-        OmniScreen Public Beta v0.9 &bull; Built independently for uncompromising privacy &bull; Zero Cloud Telemetry &bull; Open Source (GPL-3.0)
+        OmniScreen Public Beta v0.9.5 &bull; Built independently for uncompromising privacy &bull; Zero Cloud Telemetry &bull; Open Source (GPL-3.0)
       </div>
     </div>
   </footer>
@@ -2046,6 +2484,214 @@
         });
       }
     }
+
+    // 1. Reality Hub Preview Tabs & Interactive Demo
+    (function initHubPreview() {
+      const tabBtns = document.querySelectorAll("[data-hub-tab]");
+      const panels = document.querySelectorAll("[data-hub-panel]");
+      tabBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-hub-tab");
+          tabBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-selected", String(active));
+          });
+          panels.forEach((p) => {
+            p.classList.toggle("active", p.getAttribute("data-hub-panel") === target);
+          });
+        });
+      });
+
+      // Timeline click inspector
+      const inspectBox = document.getElementById("tlInspect");
+      document.querySelectorAll(".tl-seg").forEach((seg) => {
+        seg.addEventListener("click", () => {
+          if (inspectBox) {
+            inspectBox.innerHTML = seg.getAttribute("data-tl-info") || "";
+          }
+        });
+      });
+
+      // Focus Score reclassify demo
+      const categories = [
+        { name: "Focus", color: "var(--accent-aurora-green)" },
+        { name: "Leisure", color: "var(--accent-amber-glow)" },
+        { name: "Communication", color: "var(--accent-retina-blue)" },
+        { name: "Other", color: "var(--text-steel)" }
+      ];
+      const focusScorePill = document.getElementById("focusScorePill");
+      const chips = document.querySelectorAll(".focus-chip");
+      function recomputeFocus() {
+        let totalMin = 0;
+        let focusMin = 0;
+        chips.forEach((c) => {
+          const m = Number(c.getAttribute("data-min") || 0);
+          totalMin += m;
+          if (c.getAttribute("data-cat") === "Focus") focusMin += m;
+        });
+        const pct = totalMin ? Math.round((focusMin / totalMin) * 100) : 0;
+        if (focusScorePill) {
+          focusScorePill.textContent = pct + "% Focus";
+        }
+      }
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const cur = chip.getAttribute("data-cat");
+          const idx = categories.findIndex((c) => c.name === cur);
+          const next = categories[(idx + 1) % categories.length];
+          chip.setAttribute("data-cat", next.name);
+          const dot = chip.querySelector(".focus-dot");
+          const catSpan = chip.querySelector(".focus-cat");
+          if (dot) dot.style.background = next.color;
+          if (catSpan) catSpan.textContent = next.name;
+          recomputeFocus();
+        });
+      });
+      recomputeFocus();
+
+      // App Leaderboard segmented device pills
+      const lbData = [
+        { name: "Chrome", device: "both", pcMin: 24, phoneMin: 38, color: "var(--accent-retina-blue)" },
+        { name: "Instagram", device: "phone", pcMin: 0, phoneMin: 54, color: "var(--accent-amber-glow)" },
+        { name: "Antigravity.exe", device: "pc", pcMin: 48, phoneMin: 0, color: "var(--accent-aurora-green)" },
+        { name: "WhatsApp", device: "phone", pcMin: 0, phoneMin: 42, color: "var(--accent-purple-iris)" },
+        { name: "Terminal", device: "pc", pcMin: 10, phoneMin: 0, color: "var(--accent-aurora-green)" }
+      ];
+      const lbRows = document.getElementById("lbRows");
+      const lbTotalLabel = document.getElementById("lbTotalLabel");
+      function formatMins(m) {
+        const h = Math.floor(m / 60);
+        const r = m % 60;
+        return h > 0 ? h + "h " + r + "m" : r + "m";
+      }
+      function renderLeaderboard(filter) {
+        if (!lbRows) return;
+        const rows = lbData
+          .map((item) => {
+            const mins = filter === "pc" ? item.pcMin : filter === "phone" ? item.phoneMin : (item.pcMin + item.phoneMin);
+            return { name: item.name, mins: mins, color: item.color };
+          })
+          .filter((r) => r.mins > 0)
+          .sort((a, b) => b.mins - a.mins);
+        const maxMin = rows.length ? rows[0].mins : 1;
+        const sumMin = rows.reduce((acc, r) => acc + r.mins, 0);
+        if (lbTotalLabel) {
+          lbTotalLabel.textContent = rows.length + " apps \u2022 " + formatMins(sumMin);
+        }
+        lbRows.innerHTML = rows.map((r) => {
+          const pct = Math.max(8, Math.round((r.mins / maxMin) * 100));
+          return (
+            '<div class="lb-row">' +
+              '<div class="lb-row-top">' +
+                '<span>' + r.name + '</span>' +
+                '<span class="tabular" style="color: var(--text-steel);">' + formatMins(r.mins) + '</span>' +
+              '</div>' +
+              '<div class="lb-bar-track"><div class="lb-bar-fill" style="width:' + pct + '%; background:' + r.color + ';"></div></div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+      document.querySelectorAll("[data-lb-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-lb-filter]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderLeaderboard(btn.getAttribute("data-lb-filter") || "all");
+        });
+      });
+      renderLeaderboard("all");
+
+      // Calculate Reality button tactile confirmation
+      const calcBtn = document.getElementById("hubCalcBtn");
+      const calcText = document.getElementById("hubCalcText");
+      if (calcBtn && calcText) {
+        calcBtn.addEventListener("click", () => {
+          calcText.textContent = "Reality Synchronized";
+          setTimeout(() => {
+            calcText.textContent = "Calculate Reality";
+          }, 1600);
+        });
+      }
+    })();
+
+    // 2. Interactive Overlap Simulator Slider
+    (function initOverlapSimulator() {
+      const slider = document.getElementById("overlapSlider");
+      if (!slider) return;
+      const pcMin = 160;   // 2h 40m
+      const phoneMin = 90; // 1h 30m
+      const sumMin = pcMin + phoneMin; // 250m = 4h 10m
+
+      const sliderValEl = document.getElementById("simOverlapSliderVal");
+      const scoreBadgeEl = document.getElementById("simScoreBadge");
+      const unionValEl = document.getElementById("simUnionVal");
+      const overlapValEl = document.getElementById("simOverlapVal");
+      const phoneBar = document.getElementById("simBarPhone");
+      const unionBar = document.getElementById("simBarUnion");
+      const overlapBar = document.getElementById("simBarOverlap");
+
+      function fmtDur(m) {
+        const h = Math.floor(m / 60);
+        const r = m % 60;
+        const rPad = h > 0 && r < 10 ? "0" + r : String(r);
+        return h > 0 ? h + "h " + rPad + "m" : r + "m";
+      }
+
+      function updateSim() {
+        const overlap = Number(slider.value);
+        const union = sumMin - overlap;
+        const score = union > 0 ? ((overlap / union) * 100).toFixed(1) : "0.0";
+
+        if (sliderValEl) sliderValEl.textContent = fmtDur(overlap);
+        if (unionValEl) unionValEl.textContent = fmtDur(union);
+        if (overlapValEl) overlapValEl.textContent = fmtDur(overlap);
+        if (scoreBadgeEl) scoreBadgeEl.textContent = score + "% Overlap Score";
+
+        // Scale bars within 10%..90% track range
+        const pcStart = 10;
+        const pcWidth = 50; // represents 160m
+        const pxPerMin = pcWidth / pcMin;
+        const phoneWidth = Math.round(phoneMin * pxPerMin);
+        const overlapWidth = Math.round(overlap * pxPerMin);
+        const phoneStart = (pcStart + pcWidth) - overlapWidth;
+        const unionWidth = pcWidth + phoneWidth - overlapWidth;
+
+        if (phoneBar) {
+          phoneBar.style.left = phoneStart + "%";
+          phoneBar.style.width = phoneWidth + "%";
+        }
+        if (unionBar) {
+          unionBar.style.left = pcStart + "%";
+          unionBar.style.width = unionWidth + "%";
+        }
+        if (overlapBar) {
+          overlapBar.style.left = phoneStart + "%";
+          overlapBar.style.width = Math.max(0, overlapWidth) + "%";
+          overlapBar.style.opacity = overlap === 0 ? "0" : "1";
+        }
+      }
+
+      slider.addEventListener("input", updateSim);
+      updateSim();
+    })();
+
+    // 3. Subtle IntersectionObserver Scroll Reveals
+    (function initScrollReveals() {
+      const nodes = document.querySelectorAll(".reveal");
+      if (!("IntersectionObserver" in window)) {
+        nodes.forEach((n) => n.classList.add("is-visible"));
+        return;
+      }
+      const obs = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: "0px 0px -32px 0px" });
+      nodes.forEach((n) => obs.observe(n));
+    })();
   </script>
 
 </body>
