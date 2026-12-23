@@ -135,6 +135,16 @@ def launch_apple_desktop_window(url: str):
 
 def main():
     port = 8765
+    if "--version" in sys.argv or "-V" in sys.argv:
+        _safe_print(app.version)
+        return
+    if "--check" in sys.argv:
+        _safe_print(f"OmniScreen version: {app.version}")
+        _safe_print(f"Data directory: {get_user_data_dir()}")
+        status = "in use" if is_port_in_use(port) else "free"
+        _safe_print(f"Port {port}: {status}")
+        return
+
     local_url = f"http://127.0.0.1:{port}"
     background_only = "--background" in sys.argv
     headless = "--headless" in sys.argv or os.environ.get("OMNISCREEN_HEADLESS") == "1"
