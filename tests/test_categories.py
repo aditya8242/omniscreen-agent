@@ -112,3 +112,10 @@ def test_compute_reality_focus_score_and_overrides():
 )
 def test_expanded_default_app_classification(app_name, device_type, expected):
     assert classify_app(app_name, device_type) == expected
+
+def test_expanded_creative_apps():
+    assert classify_app("Affinity Photo", "pc") == "Focus"
+    assert classify_app("Krita", "pc") == "Focus"
+
+
+
