@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-30D158.svg" alt="License: GPL-3.0"></a>
   <a href="https://github.com/aditya8242/omniscreen-agent/actions"><img src="https://img.shields.io/github/actions/workflow/status/aditya8242/omniscreen-agent/test_hub.yml?branch=master&label=CI" alt="Build Status"></a>
   <a href="https://getomniscreen.vercel.app"><img src="https://img.shields.io/badge/Website-getomniscreen.vercel.app-0A84FF" alt="Live Website"></a>
-  <a href="https://www.virustotal.com/gui/file/30e6e335686682a15d28e7228a193bab2b833a39e9efb6d905389e5a98c4520f/detection"><img src="https://img.shields.io/badge/VirusTotal-Verified%20Clean-30D158" alt="VirusTotal Verified Clean"></a>
+  <a href="https://www.virustotal.com/gui/file/98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3/detection"><img src="https://img.shields.io/badge/VirusTotal-Verified%20Clean-30D158" alt="VirusTotal Verified Clean"></a>
 </p>
 <a href="https://alternativeto.net/software/omniscreen/about/?utm_source=badge&utm_medium=referral" target="_blank">
   <img src="https://alternativeto.net/static/badges/badge-compact-dark.svg"
@@ -38,18 +38,17 @@ All computed on your local machine. No cloud accounts. No external telemetry. No
 
 ---
 
-## Downloads (Public Beta v0.9)
+## Downloads (Public Beta v0.9.5)
 
 Pre-compiled standalone binaries are available directly on the [**Latest GitHub Release**](https://github.com/aditya8242/omniscreen-agent/releases/latest) or on our [**Official Website**](https://getomniscreen.vercel.app):
 
 | Platform | Download Link | Type | Notes |
 | :--- | :--- | :--- | :--- |
-| **Windows 10 / 11** | [**OmniScreen-Windows-Beta.zip**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreen-Windows-Beta.zip) | Portable ZIP | Zero terminal window, System Tray daemon, sleep gap clamp |
-| **Windows 10 / 11** | [**OmniScreen.exe**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreen.exe) | Standalone EXE | Direct x64 executable |
+| **Windows 10 / 11** | [**OmniScreen-Windows-Beta.zip**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreen-Windows-Beta.zip) | Portable ZIP (`--onedir`) | Extracts `OmniScreen\OmniScreen.exe` + `_internal/`, System Tray daemon, 3-minute input idle + sleep clamp |
 | **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | Digital Wellbeing parity, Obsidian 4x2 Home Screen Widget |
 | **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests |
 
-> **Binary Verification (`v0.9-beta`):** `OmniScreen.exe` is cleared by **Microsoft Security Intelligence (WDSI)** (`Submission ID: 3648bbf3-515c-49ce-a97c-4a7efcfb5444` — Cloud & Client: *No malware detected*) and verified on [**VirusTotal**](https://www.virustotal.com/gui/file/56bf5033d4c6c7ef6d37837692ed262e3014459efdd1969f479f282de825cb11/detection) (`68 / 71` clean for Windows EXE; [**`0 / 66`**](https://www.virustotal.com/gui/file/30e6e335686682a15d28e7228a193bab2b833a39e9efb6d905389e5a98c4520f/detection) detections for Android APK).
+> **Binary Verification (`v0.9.5-beta`):** `OmniScreen.exe` (`49ae51be...`) is **Microsoft Defender Antivirus undetected** (WDSI submission [`3ad13939-8492-43ef-856c-10beb3c79871`](https://www.microsoft.com/en-us/wdsi/submission/3ad13939-8492-43ef-856c-10beb3c79871)) and verified on [**VirusTotal**](https://www.virustotal.com/gui/file/49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54/detection) (`68 / 70` clean for Windows EXE; [**`0 / 67`**](https://www.virustotal.com/gui/file/98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3/detection) detections for Android APK).
 
 ---
 
@@ -95,8 +94,8 @@ Pre-compiled standalone binaries are available directly on the [**Latest GitHub 
 ## Quick Setup (2 Minutes)
 
 ### 1. Windows Setup
-1. Extract `OmniScreen-Windows-Beta.zip` and double-click `OmniScreen.exe`.
-2. On first launch, Windows SmartScreen may show an unknown publisher prompt (unsigned open-source beta; cleared by Microsoft Defender WDSI with no malware detected). Click **More info &rarr; Run anyway**.
+1. Extract `OmniScreen-Windows-Beta.zip` keeping the folder structure intact (`OmniScreen\OmniScreen.exe` alongside `_internal\`), then double-click `OmniScreen\OmniScreen.exe`.
+2. On first launch, Windows SmartScreen may show an unknown publisher prompt (unsigned open-source beta; Microsoft Defender Antivirus undetected, WDSI `3ad13939` submitted). Click **More info &rarr; Run anyway**.
 3. OmniScreen opens the Reality Hub dashboard and docks quietly into your Windows System Tray (next to your taskbar clock).
 
 ### 2. Android Setup
@@ -167,8 +166,8 @@ $$\text{Attention Fragmentation Index} = \frac{\sum_{i=1}^{n} \text{Duration}(I_
 
 Every binary distributed in releases is cryptographically hashed and scanned across independent antivirus engines:
 
-- **Android APK:** 0/66 Detections on VirusTotal (100% clean).
-- **Windows Executable:** 68/71 Clean on VirusTotal (Microsoft Defender, Google, Bitdefender, Malwarebytes, Kaspersky verified clean; 3 generic unsigned PyInstaller heuristic flags).
+- **Android APK:** 0/67 Detections on VirusTotal (100% clean).
+- **Windows Executable:** 68/70 Clean on VirusTotal (Microsoft Defender, Google, Bitdefender, Malwarebytes, Kaspersky undetected; 2 minor heuristic flags on unsigned Python binary).
 - **Source Code Integrity:** Reviewable by anyone under the GNU General Public License v3.0.
 
 ---
