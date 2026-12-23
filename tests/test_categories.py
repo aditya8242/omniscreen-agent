@@ -88,3 +88,27 @@ def test_compute_reality_focus_score_and_overrides():
     chrome_row = next(a for a in res_overridden["classified_apps"] if a["app_name"] == "Google Chrome")
     assert chrome_row["category"] == "Focus"
     assert chrome_row["is_overridden"] is True
+
+
+@pytest.mark.parametrize(
+    "app_name,device_type,expected",
+    [
+        ("Zed", "pc", "Focus"),
+        ("Neovim", "pc", "Focus"),
+        ("nvim.exe", "pc", "Focus"),
+        ("WebStorm", "pc", "Focus"),
+        ("Docker Desktop", "pc", "Focus"),
+        ("Insomnia", "pc", "Focus"),
+        ("DaVinci Resolve", "pc", "Focus"),
+        ("GIMP", "pc", "Focus"),
+        ("OBS Studio", "pc", "Focus"),
+        ("Element", "android", "Communication"),
+        ("Microsoft Outlook", "pc", "Communication"),
+        ("Hulu", "android", "Leisure"),
+        ("EpicGamesLauncher.exe", "pc", "Leisure"),
+        ("GOG Galaxy", "pc", "Leisure"),
+        ("Ubisoft Connect", "pc", "Leisure"),
+    ],
+)
+def test_expanded_default_app_classification(app_name, device_type, expected):
+    assert classify_app(app_name, device_type) == expected
