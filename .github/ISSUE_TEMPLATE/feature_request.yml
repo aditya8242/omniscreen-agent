@@ -1,0 +1,25 @@
+name: Feature Request
+description: Suggest an improvement while keeping OmniScreen 100% local-first
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      placeholder: "Describe the screen-time, pairing, or multi-device workflow gap..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Local-First Alignment
+      options:
+        - label: This feature requires zero cloud servers, accounts, or external telemetry
+          required: true

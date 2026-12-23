@@ -1,0 +1,38 @@
+name: Device Test Report
+description: Share a 2-minute real-world test report for Windows and/or Android
+title: "[Test Report]: "
+labels: ["help wanted", "question"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for testing OmniScreen. Even a 2-line setup check-in helps catch device and Wi-Fi edge cases.
+  - type: input
+    id: setup
+    attributes:
+      label: Devices & OS Versions
+      description: Example - Windows 11 24H2 + Pixel 8 (Android 15) on home Wi-Fi
+      placeholder: "Windows 11 + Android 14"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OmniScreen Version
+      placeholder: "v0.9.5-beta"
+      value: "v0.9.5-beta"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Quick Verification Checklist
+      options:
+        - label: Windows desktop hub launched cleanly and docked in System Tray
+        - label: Android Usage Access granted and local pairing/sync succeeded
+        - label: Android daily screen time matches Digital Wellbeing
+        - label: Windows pauses tracking accurately on sleep, lock screen, or 3m idle
+  - type: textarea
+    id: notes
+    attributes:
+      label: What Worked, Broke, or Could Be Better?
+      placeholder: "QR pairing worked immediately, Smart TV probe detected my LG TV..."
+    validations:
+      required: true
