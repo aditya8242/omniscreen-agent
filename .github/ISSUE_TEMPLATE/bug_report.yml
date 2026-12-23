@@ -1,0 +1,42 @@
+name: Bug Report
+description: Report a bug in the Windows Hub, Android Agent, Smart TV sensor, or Website
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Windows Reality Hub / Tray
+        - Android Agent / Widget
+        - Smart TV Sensor
+        - Website / Downloads
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "v0.9.5-beta"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: "1. Launch OmniScreen.exe\n2. Open Settings...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Optional Log Snippet (%LOCALAPPDATA%\OmniScreen\omniscreen.log)
+      render: text

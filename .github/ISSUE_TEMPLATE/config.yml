@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Testing & Feedback Thread (2-Minute Check-In)
+    url: https://github.com/aditya8242/omniscreen-agent/issues/2
+    about: Share a quick Windows or Android setup test result without filling a full bug report.
