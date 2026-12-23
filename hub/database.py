@@ -231,7 +231,7 @@ def get_sessions_for_date_range(
         if start_date:
             dt_start = datetime.strptime(start_date, "%Y-%m-%d")
             start_ts = datetime(dt_start.year, dt_start.month, dt_start.day, 0, 0, 0).timestamp()
-            conditions.append("s.end_ts >= ?")
+            conditions.append("s.end_ts > ?")
             params.append(start_ts)
 
         if end_date:

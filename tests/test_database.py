@@ -1,10 +1,12 @@
 import pytest
 import os
 import tempfile
+from datetime import datetime
 from hub.database import (
     init_db,
     insert_sessions_idempotent,
     get_sessions_for_day,
+    get_sessions_for_date_range,
     get_all_devices
 )
 
@@ -166,3 +168,15 @@ def test_database_settings_defaults_and_persistence(temp_db):
     after_ssi = update_settings({"ssi_alert_threshold": 18.5, "idle_timeout_minutes": 5}, db_path=temp_db)
     assert after_ssi == {"daily_goal_minutes": 360, "ssi_alert_threshold": 18.5, "idle_timeout_minutes": 5}
     assert get_settings(db_path=temp_db) == {"daily_goal_minutes": 360, "ssi_alert_threshold": 18.5, "idle_timeout_minutes": 5}
+
+@pytest.mark.parametrize("end_date", [None, "2025-01-02"])
+def test_date_range_requires_overlap_at_start(temp_db, end_date):
+    midnight = datetime(2025, 1, 2).timestamp()
+    sessions = [
+        {"start_ts": midnight - 60, "end_ts": midnight, "app_name": "Previous day"},
+        {"start_ts": midnight - 30, "end_ts": midnight + 30, "app_name": "Spans midnight"},
+        {"start_ts": midnight, "end_ts": midnight + 60, "app_name": "Starts at midnight"},
+    ]
+    insert_sessions_idempotent("pc", "PC", "pc", sessions, db_path=temp_db)
+    rows = get_sessions_for_date_range("2025-01-02", end_date, db_path=temp_db)
+    assert [row["app_name"] for row in rows] == ["Spans midnight", "Starts at midnight"]
