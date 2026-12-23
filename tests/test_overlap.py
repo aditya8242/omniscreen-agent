@@ -9,6 +9,10 @@ from hub.overlap import (
 
 def test_format_duration():
     assert format_duration(0) == "0m"
+    assert format_duration(29.9) == "0m"
+    assert format_duration(30) == "1m"
+    assert format_duration(150) == "3m"
+    assert format_duration(3630) == "1h 1m"
     assert format_duration(59) == "1m"
     assert format_duration(3600) == "1h 0m"
     assert format_duration(3660) == "1h 1m"
