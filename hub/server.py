@@ -706,6 +706,13 @@ def override_app_category(payload: CategoryOverridePayload):
     }
 
 
+def _sanitize_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula prefixes while preserving non-text values."""
+    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
 @app.get("/api/export")
 def export_sessions(
     format: str = Query("csv", pattern=r"^(?i)(csv|json)$"),
@@ -741,10 +748,10 @@ def export_sessions(
                 cleaned_name = _clean_app_display_name(s["app_name"], s["device_type"])
                 app_category = classify_app(cleaned_name, s["device_type"], overrides)
                 writer.writerow([
-                    s["device_id"],
-                    s["device_name"],
-                    s["device_type"],
-                    s["app_name"],
+                    _sanitize_csv_cell(s["device_id"]),
+                    _sanitize_csv_cell(s["device_name"]),
+                    _sanitize_csv_cell(s["device_type"]),
+                    _sanitize_csv_cell(s["app_name"]),
                     start_iso,
                     end_iso,
                     duration,
@@ -753,8 +760,8 @@ def export_sessions(
 
             filename = f"omniscreen_sessions_{start_date or 'all'}_to_{end_date or 'all'}.csv"
             return Response(
-                content=output.getvalue(),
-                media_type="text/csv",
+                content=output.getvalue().encode("utf-8-sig"),
+                media_type="text/csv; charset=utf-8",
                 headers={"Content-Disposition": f'attachment; filename="{filename}"'}
             )
 
