@@ -1,0 +1,10 @@
+OmniScreen measures your real combined screen exposure across Android and Windows over private local Wi-Fi without cloud accounts or subscriptions.
+
+Unlike built-in digital wellbeing tools that count each device in isolation, OmniScreen syncs native Android UsageEvents timestamps directly to your desktop Reality Hub on the same LAN and computes:
+- True Combined Exposure: mathematical union of active screen intervals across devices.
+- Attention Fragmentation Index: exact simultaneous overlap time across screens.
+- Sunday Weekly Usage Delta: non-intrusive weekly summary comparing your week-over-week phone usage.
+- 4x2 Home Screen Widget: live daily and combined screen metrics at a glance.
+- Background Wi-Fi Auto-Sync: optional periodic sync using Android JobScheduler without draining mobile data.
+
+100% open source under GPL-3.0. All data stays strictly on your local network.

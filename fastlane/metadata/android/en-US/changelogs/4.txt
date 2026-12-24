@@ -1,0 +1,3 @@
+- Added automatic background Wi-Fi sync (~15m) backed by JobScheduler with UI toggle
+- Added Sunday Weekly Report notifications matching Digital Wellbeing delta phrasing
+- Improved half-minute rounding parity with the desktop Reality Hub

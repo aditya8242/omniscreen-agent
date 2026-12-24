@@ -1,0 +1,1 @@
+Local-first cross-device screen time tracker with zero cloud telemetry.

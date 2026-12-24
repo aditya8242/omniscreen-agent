@@ -9,15 +9,43 @@
   <a href="https://github.com/aditya8242/omniscreen-agent/releases/latest"><img src="https://img.shields.io/github/v/release/aditya8242/omniscreen-agent?color=0A84FF&label=Release" alt="Latest Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-30D158.svg" alt="License: GPL-3.0"></a>
   <a href="https://github.com/aditya8242/omniscreen-agent/actions"><img src="https://img.shields.io/github/actions/workflow/status/aditya8242/omniscreen-agent/test_hub.yml?branch=master&label=CI" alt="Build Status"></a>
-  <a href="https://getomniscreen.vercel.app"><img src="https://img.shields.io/badge/Website-getomniscreen.vercel.app-0A84FF" alt="Live Website"></a>
-  <a href="https://www.virustotal.com/gui/file/98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3/detection"><img src="https://img.shields.io/badge/VirusTotal-Verified%20Clean-30D158" alt="VirusTotal Verified Clean"></a>
+  <a href="https://getomniscreen.vercel.app"><img src="https://img.shields.io/badge/Demo-getomniscreen.vercel.app-0A84FF" alt="Live Website"></a>
+  <a href="https://www.virustotal.com/gui/file/49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54/detection"><img src="https://img.shields.io/badge/VirusTotal-68%2F70%20EXE%20%7C%200%2F67%20APK-30D158" alt="VirusTotal Verification"></a>
 </p>
-<a href="https://alternativeto.net/software/omniscreen/about/?utm_source=badge&utm_medium=referral" target="_blank">
-  <img src="https://alternativeto.net/static/badges/badge-compact-dark.svg"
-       alt="OmniScreen | AlternativeTo"
-       width="171" height="58"
-       style="width: 171px; height: 58px;" />
-</a>
+
+<p align="center">
+  <a href="https://getomniscreen.vercel.app"><strong>Try the Interactive Overlap Calculator</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#downloads-public-beta-v095"><strong>Download Beta</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://github.com/aditya8242/omniscreen-agent/issues/2"><strong>Become a Beta Tester</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://github.com/aditya8242/omniscreen-agent/issues/36"><strong>Build Linux/macOS Agents</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://getomniscreen.vercel.app">
+    <img src="website/og-image.png" alt="OmniScreen combined screen time and overlap mathematics overview" width="840" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://alternativeto.net/software/omniscreen/about/?utm_source=badge&utm_medium=referral" target="_blank">
+    <img src="https://alternativeto.net/static/badges/badge-compact-dark.svg" alt="OmniScreen on AlternativeTo" width="171" height="58" />
+  </a>
+</p>
+
+---
+
+## Why OmniScreen vs. Existing Trackers
+
+| Capability | OmniScreen | ActivityWatch | RescueTime / Rize | Digital Wellbeing / OS |
+| :--- | :--- | :--- | :--- | :--- |
+| **True Cross-Device Union** ($A \cup B$) | Native LAN sync | Separate buckets | Cloud merge only | Siloed per device |
+| **Attention Fragmentation** ($A \cap B$) | Exact overlap math | No | No | No |
+| **Desktop + Android Experience** | Built together | Android lags behind | Desktop-first SaaS | Single-OS only |
+| **Data Ownership & Privacy** | 100% Local SQLite | 100% Local | Cloud subscription | Vendor-locked |
+| **Weekly Usage Delta Reports** | Local Sunday digest | Manual inspection | Paywalled / naggy | Siloed mobile-only |
 
 ---
 
@@ -188,16 +216,21 @@ Every binary distributed in releases is cryptographically hashed and scanned acr
 - [x] Local app categorization and Focus Score engine
 - [x] Unified cross-device app leaderboard breakdown
 - [x] Persistent daily screen exposure goal and local preferences API (#9)
+- [x] Sunday Weekly Report delta notifications across PC Tray and Android (#43)
+- [x] Background Wi-Fi auto-sync (`JobScheduler`) for hands-free Android pairing
 - [ ] **OmniLock:** Open-source cross-device synchronized focus enforcement protocol
-- [ ] Native macOS (Quartz/CoreGraphics) foreground agent
-- [ ] Native Linux (X11/Wayland) foreground agent
-- [ ] F-Droid official repository submission for Android
+- [ ] Native macOS (Quartz/CoreGraphics) foreground agent ([#36](https://github.com/aditya8242/omniscreen-agent/issues/36))
+- [ ] Native Linux (X11/Wayland) foreground agent ([#36](https://github.com/aditya8242/omniscreen-agent/issues/36))
+- [ ] IzzyOnDroid / F-Droid repository distribution for Android
 
 ---
 
-## Contributing
+## Contributing & Testing
 
-Contributions are welcome! Please see [`CONTRIBUTING.md`](CONTRIBUTING.md) for local environment setup, testing, and pull request procedures.
+OmniScreen grows directly through community testers and contributors:
+- **Multi-Device Testers:** Share setup logs, Windows/Android device feedback, or edge-case bug reports in [Issue #2 (Looking for Testers)](https://github.com/aditya8242/omniscreen-agent/issues/2).
+- **Cross-Platform Builders:** Help bring native foreground tracking to macOS and Linux in [Issue #36](https://github.com/aditya8242/omniscreen-agent/issues/36).
+- **Developers:** See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local Python + Kotlin setup, `pytest tests/`, and pull request guidelines.
 
 ---
 

@@ -2,7 +2,6 @@ package com.omniscreen.agent
 
 import android.Manifest
 import android.app.Activity
-import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -13,7 +12,6 @@ import android.graphics.drawable.GradientDrawable
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
-import android.os.Process
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -162,7 +160,7 @@ class MainActivity : Activity() {
             headerRow.addView(combinedLabel)
 
             combinedSyncMetaText = TextView(this@MainActivity).apply {
-                text = "On-demand sync"
+                text = if (AutoSyncJobService.isEnabled(this@MainActivity)) "Auto-sync on Wi-Fi" else "On-demand sync"
                 textSize = 10f
                 setTextColor(Color.parseColor("#8E8E93"))
             }
@@ -352,6 +350,32 @@ class MainActivity : Activity() {
                 textSize = 14f
             }
             addView(hubInput)
+
+            val autoSyncRow = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(4, 18, 4, 2)
+            }
+
+            val autoSyncLabel = TextView(this@MainActivity).apply {
+                text = "Background auto-sync on Wi-Fi (~15m)"
+                textSize = 12f
+                setTextColor(Color.parseColor("#EBEBF5"))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            autoSyncRow.addView(autoSyncLabel)
+
+            val autoSyncSwitch = Switch(this@MainActivity).apply {
+                isChecked = AutoSyncJobService.isEnabled(this@MainActivity)
+                setOnCheckedChangeListener { _, isChecked ->
+                    AutoSyncJobService.setEnabled(this@MainActivity, isChecked)
+                    if (HubSyncWorker.getCachedRealityForToday(applicationContext) == null) {
+                        combinedSyncMetaText.text = if (isChecked) "Auto-sync on Wi-Fi" else "On-demand sync"
+                    }
+                }
+            }
+            autoSyncRow.addView(autoSyncSwitch)
+            addView(autoSyncRow)
         }
         rootLayout.addView(pairingCard)
 
@@ -385,6 +409,7 @@ class MainActivity : Activity() {
         setContentView(scrollView)
         WeeklyReportHelper.ensureChannel(applicationContext)
         WeeklyReportHelper.scheduleSundayWeeklyAlarm(applicationContext)
+        AutoSyncJobService.syncSchedule(applicationContext)
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
@@ -414,6 +439,7 @@ class MainActivity : Activity() {
                     .putString("hub_address", normalized)
                     .putString("hub_pc_name", pcName)
                     .apply()
+                AutoSyncJobService.syncSchedule(applicationContext)
                 statusText.text = "Connected to $pcName"
                 statusText.setTextColor(Color.parseColor("#30D158"))
                 Toast.makeText(this, "Connected to $pcName", Toast.LENGTH_SHORT).show()
@@ -447,7 +473,7 @@ class MainActivity : Activity() {
         if (reality == null) {
             combinedTimeText.text = "--"
             combinedGoalText.visibility = View.GONE
-            combinedSyncMetaText.text = "On-demand sync"
+            combinedSyncMetaText.text = if (AutoSyncJobService.isEnabled(applicationContext)) "Auto-sync on Wi-Fi" else "On-demand sync"
             combinedMetricsText.text = "Tap Sync to PC below when connected to Wi-Fi to view your combined screen time."
             combinedSsiBadge.visibility = View.GONE
             combinedFocusBadge.visibility = View.GONE
@@ -611,21 +637,7 @@ class MainActivity : Activity() {
     }
 
     private fun hasUsageAccess(): Boolean {
-        val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
-        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            appOps.unsafeCheckOpNoThrow(
-                AppOpsManager.OPSTR_GET_USAGE_STATS,
-                Process.myUid(),
-                packageName
-            )
-        } else {
-            appOps.checkOpNoThrow(
-                AppOpsManager.OPSTR_GET_USAGE_STATS,
-                Process.myUid(),
-                packageName
-            )
-        }
-        return mode == AppOpsManager.MODE_ALLOWED
+        return AutoSyncJobService.hasUsageStatsPermission(applicationContext)
     }
 
     private fun updatePermissionAndPreview() {
@@ -692,6 +704,7 @@ class MainActivity : Activity() {
                         .putString("hub_address", addr)
                         .putString("hub_pc_name", pcName)
                         .apply()
+                    AutoSyncJobService.syncSchedule(applicationContext)
                     statusText.text = "Connected to $pcName"
                     statusText.setTextColor(Color.parseColor("#30D158"))
                     Toast.makeText(this, "Connected to $pcName", Toast.LENGTH_SHORT).show()
@@ -872,6 +885,7 @@ class MainActivity : Activity() {
         val normalized = HubSyncWorker.normalizeHostPort(address)
         hubInput.setText(normalized)
         prefs.edit().putString("hub_address", normalized).apply()
+        AutoSyncJobService.syncSchedule(applicationContext)
 
         statusText.text = "Syncing today's screen time to PC..."
         statusText.setTextColor(Color.parseColor("#0A84FF"))
