@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -367,6 +368,17 @@ class MainActivity : Activity() {
 
             val autoSyncSwitch = Switch(this@MainActivity).apply {
                 isChecked = AutoSyncJobService.isEnabled(this@MainActivity)
+                thumbTintList = ColorStateList.valueOf(Color.WHITE)
+                trackTintList = ColorStateList(
+                    arrayOf(
+                        intArrayOf(android.R.attr.state_checked),
+                        intArrayOf()
+                    ),
+                    intArrayOf(
+                        Color.parseColor("#30D158"),
+                        Color.parseColor("#48484A")
+                    )
+                )
                 setOnCheckedChangeListener { _, isChecked ->
                     AutoSyncJobService.setEnabled(this@MainActivity, isChecked)
                     if (HubSyncWorker.getCachedRealityForToday(applicationContext) == null) {
