@@ -184,3 +184,41 @@ def classify_app(
         return "Leisure"
 
     return "Other"
+
+
+# Additional common apps (issue #35).
+DEFAULT_CATEGORY_MAP.update(
+    {
+        "zed": "Focus",
+        "neovim": "Focus",
+        "nvim": "Focus",
+        "webstorm": "Focus",
+        "goland": "Focus",
+        "rider": "Focus",
+        "datagrip": "Focus",
+        "docker desktop": "Focus",
+        "insomnia": "Focus",
+        "davinci resolve": "Focus",
+        "resolve": "Focus",
+        "affinity photo": "Focus",
+        "affinity designer": "Focus",
+        "krita": "Focus",
+        "gimp": "Focus",
+        "inkscape": "Focus",
+        "audacity": "Focus",
+        "obs studio": "Focus",
+        "obs64": "Focus",
+        "element": "Communication",
+        "matrix": "Communication",
+        "microsoft outlook": "Communication",
+        "hulu": "Leisure",
+        "disney plus": "Leisure",
+        "epicgameslauncher": "Leisure",
+        "gog galaxy": "Leisure",
+        "galaxyclient": "Leisure",
+        "ea app": "Leisure",
+        "eadesktop": "Leisure",
+        "ubisoft connect": "Leisure",
+        "upc": "Leisure",
+    }
+)
