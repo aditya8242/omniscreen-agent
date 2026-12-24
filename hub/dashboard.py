@@ -1599,7 +1599,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
     <!-- 1b. Multi-Day Date Switcher -->
     <div class="date-nav-bar" id="dateNavBar">
-      <button class="date-nav-btn" id="btnPrevDay" onclick="shiftSelectedDate(-1)" title="Previous day" aria-label="Previous day">
+      <button class="date-nav-btn" id="btnPrevDay" onclick="shiftSelectedDate(-1)" title="Previous day (Left Arrow)" aria-label="Previous day">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6"></polyline>
         </svg>
@@ -1607,9 +1607,9 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <div class="date-center-group">
         <button class="date-label-btn" id="dateDisplayBtn" onclick="openDatePicker()" title="Jump to date">Today</button>
         <input type="date" id="datePickerInput" onchange="onDatePickerChange(this.value)" style="position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;" tabindex="-1">
-        <button class="date-today-pill" id="btnTodayJump" onclick="jumpToToday()">Today</button>
+        <button class="date-today-pill" id="btnTodayJump" onclick="jumpToToday()" title="Jump to today (T)">Today</button>
       </div>
-      <button class="date-nav-btn" id="btnNextDay" onclick="shiftSelectedDate(1)" title="Next day" aria-label="Next day" disabled>
+      <button class="date-nav-btn" id="btnNextDay" onclick="shiftSelectedDate(1)" title="Next day (Right Arrow)" aria-label="Next day" disabled>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
@@ -1838,7 +1838,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </div>
 
     <!-- 7. Primary Action Button -->
-    <button id="btnCalculate" class="btn-primary" onclick="calculateReality()">
+    <button id="btnCalculate" class="btn-primary" onclick="calculateReality()" title="Refresh metrics (R)">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="23 4 23 10 17 10"></polyline>
         <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
@@ -2175,7 +2175,29 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         closeRealityCardModal();
         closeSettingsModal();
         closeCategoryModal();
+        return;
       }
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target?.closest?.("input, textarea, select") || e.target?.isContentEditable) return;
+
+      const key = e.key.toLowerCase();
+      if (!["arrowleft", "arrowright", "r", "t"].includes(key)) return;
+      const modalOpen = Array.from(document.querySelectorAll(".modal-overlay"))
+        .some(modal => getComputedStyle(modal).display !== "none");
+      if (modalOpen) return;
+
+      if (key === "arrowleft") {
+        shiftSelectedDate(-1);
+      } else if (key === "arrowright" && !document.getElementById("btnNextDay").disabled) {
+        shiftSelectedDate(1);
+      } else if (key === "r") {
+        calculateReality(false);
+      } else if (key === "t" && selectedDate < getTodayLocalDateStr()) {
+        jumpToToday();
+      } else {
+        return;
+      }
+      e.preventDefault();
     });
 
     async function calculateReality(silent = false) {
