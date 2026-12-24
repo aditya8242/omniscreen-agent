@@ -230,3 +230,46 @@ def test_load_tray_image_asset_and_fallback(tmp_path, monkeypatch):
     assert isinstance(fallback_img, Image.Image)
     assert fallback_img.mode == "RGBA"
     assert fallback_img.size == (64, 64)
+
+
+def test_tray_weekly_report_notification_sunday_only(monkeypatch):
+    """Verify Sunday evening tray alert fires once per ISO week when enabled."""
+    from datetime import datetime
+    from unittest.mock import MagicMock
+
+    tray = OmniScreenTray(on_open_dashboard=lambda: None, on_quit=lambda: None)
+    tray._icon = MagicMock()
+    saved_weeks = []
+
+    monkeypatch.setattr(
+        "hub.tray.update_weekly_report_prefs",
+        lambda **kw: saved_weeks.append(kw.get("last_notified_week")) or {"enabled": True, "last_notified_week": kw.get("last_notified_week", "")},
+    )
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "week_key": "2026-W52",
+        "notifications_enabled": True,
+        "last_notified_week": "",
+        "notification_title": "OmniScreen Weekly Report",
+        "notification_body": "You've used your screens 20 minutes less than last week",
+    }
+    monkeypatch.setattr("hub.tray.requests.get", lambda *a, **kw: mock_resp)
+
+    # Not Sunday -> skips
+    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 24, 20, 0)) is False
+    # Sunday morning (< 18:00) -> skips
+    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 11, 0)) is False
+    # Sunday evening (>= 18:00) -> fires once
+    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 19, 30)) is True
+    tray._icon.notify.assert_called_once_with(
+        "You've used your screens 20 minutes less than last week",
+        title="OmniScreen Weekly Report",
+    )
+    assert saved_weeks == ["2026-W52"]
+
+    # Already notified for this week -> deduplicated
+    mock_resp.json.return_value["last_notified_week"] = "2026-W52"
+    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 20, 0)) is False
+    assert tray._icon.notify.call_count == 1

@@ -199,3 +199,58 @@ def test_compute_app_leaderboard_aggregates_and_filters_by_device():
     assert filtered["apps"][0]["category"] == "Focus"
     assert filtered["apps"][0]["is_overridden"] is True
     assert len(filtered["devices"]) == 2
+
+
+def test_format_weekly_report_messages():
+    from hub.overlap import format_weekly_delta_label, format_weekly_report_message
+
+    assert format_weekly_delta_label(0) == "0 minutes"
+    assert format_weekly_delta_label(60) == "1 minute"
+    assert format_weekly_delta_label(45 * 60) == "45 minutes"
+    assert format_weekly_delta_label(90 * 60) == "1h 30m"
+
+    more = format_weekly_report_message(25 * 60, prev_active_days=3, subject="your phone")
+    assert more["direction"] == "more"
+    assert more["delta_minutes"] == 25
+    assert more["notification_body"] == "You've used your phone 25 minutes more than last week"
+
+    less = format_weekly_report_message(-40 * 60, prev_active_days=5, subject="your phone")
+    assert less["direction"] == "less"
+    assert less["delta_minutes"] == -40
+    assert less["notification_body"] == "You've used your phone 40 minutes less than last week"
+
+    same = format_weekly_report_message(15, prev_active_days=2, subject="your phone")
+    assert same["direction"] == "same"
+    assert same["notification_body"] == "Check your weekly report"
+
+    no_base = format_weekly_report_message(3600, prev_active_days=0, subject="your phone")
+    assert no_base["direction"] == "baseline_missing"
+    assert no_base["notification_body"] == "Check your weekly report"
+
+
+def test_compute_weekly_report_week_over_week_union():
+    from datetime import datetime
+    from hub.overlap import compute_weekly_report
+
+    # Sunday 2026-12-27 -> full 7-day Mon..Sun window (Dec 21..27 vs Dec 14..20)
+    prev_day = datetime(2026, 12, 16, 10, 0, 0).timestamp()
+    curr_day = datetime(2026, 12, 23, 10, 0, 0).timestamp()
+
+    sessions = [
+        # Last week: 1800s combined
+        {"device_id": "pc", "device_name": "PC", "device_type": "pc", "start_ts": prev_day, "end_ts": prev_day + 1800, "app_name": "code.exe"},
+        # This week: overlapping PC + Android over 2700s -> merged union = 2700s (900s = 15 minutes more)
+        {"device_id": "pc", "device_name": "PC", "device_type": "pc", "start_ts": curr_day, "end_ts": curr_day + 2700, "app_name": "code.exe"},
+        {"device_id": "mob", "device_name": "Phone", "device_type": "android", "start_ts": curr_day + 600, "end_ts": curr_day + 1800, "app_name": "Chrome"},
+    ]
+
+    rep = compute_weekly_report(sessions, reference_date="2026-12-27")
+    assert rep["week_key"] == "2026-W52"
+    assert rep["compared_days"] == 7
+    assert rep["is_complete_week"] is True
+    assert rep["current_week"]["total_seconds"] == 2700.0
+    assert rep["previous_week"]["total_seconds"] == 1800.0
+    assert rep["direction"] == "more"
+    assert rep["delta_minutes"] == 15
+    assert rep["notification_body"] == "You've used your screens 15 minutes more than last week"
+    assert [a["app_name"] for a in rep["current_week"]["top_apps"]][:2] == ["VS Code", "Chrome"]

@@ -1,5 +1,5 @@
-from datetime import datetime
-from typing import List, Tuple, Dict, Any, Optional
+from datetime import datetime, timedelta
+from typing import List, Tuple, Dict, Any, Optional, Callable
 from hub.categories import VALID_CATEGORIES, CATEGORY_COLORS, classify_app, normalize_app_key
 
 _LEGACY_EXE_MAP = {
@@ -452,4 +452,191 @@ def compute_app_leaderboard(
         "app_count": len(apps),
         "devices": available_devices,
         "apps": apps,
+    }
+
+
+def format_weekly_delta_label(seconds: float) -> str:
+    """Format a weekly difference with half-up minute rounding cleanly for notifications."""
+    total_mins = int((abs(float(seconds or 0.0)) + 30.0) // 60.0)
+    if total_mins == 0:
+        return "0 minutes"
+    if total_mins < 60:
+        return "1 minute" if total_mins == 1 else f"{total_mins} minutes"
+    hours = total_mins // 60
+    minutes = total_mins % 60
+    return f"{hours}h {minutes}m" if minutes > 0 else f"{hours}h"
+
+
+def format_weekly_report_message(
+    delta_seconds: float,
+    prev_active_days: int,
+    subject: str = "your screens",
+) -> Dict[str, Any]:
+    """Generate Digital Wellbeing-style week-over-week comparison copy."""
+    title = "OmniScreen Weekly Report"
+    diff_mins = int((abs(float(delta_seconds or 0.0)) + 30.0) // 60.0)
+    if prev_active_days <= 0:
+        return {
+            "direction": "baseline_missing",
+            "delta_minutes": 0,
+            "notification_title": title,
+            "notification_body": "Check your weekly report",
+        }
+    if diff_mins == 0:
+        return {
+            "direction": "same",
+            "delta_minutes": 0,
+            "notification_title": title,
+            "notification_body": "Check your weekly report",
+        }
+    label = format_weekly_delta_label(delta_seconds)
+    if delta_seconds > 0:
+        return {
+            "direction": "more",
+            "delta_minutes": diff_mins,
+            "notification_title": title,
+            "notification_body": f"You've used {subject} {label} more than last week",
+        }
+    return {
+        "direction": "less",
+        "delta_minutes": -diff_mins,
+        "notification_title": title,
+        "notification_body": f"You've used {subject} {label} less than last week",
+    }
+
+
+def compute_weekly_report(
+    sessions: List[Dict[str, Any]],
+    reference_date: Optional[str] = None,
+    ssi_alert_threshold: float = 25.0,
+    category_overrides: Optional[Dict[str, str]] = None,
+    day_boundaries_fn: Optional[Callable[[str], Tuple[float, float, str]]] = None,
+) -> Dict[str, Any]:
+    """Compare current week (Mon..reference_date) vs matching days of prior week."""
+    if reference_date:
+        ref_dt = datetime.strptime(reference_date, "%Y-%m-%d")
+    else:
+        now = datetime.now()
+        ref_dt = datetime(now.year, now.month, now.day)
+
+    days_in_window = ref_dt.weekday() + 1
+    curr_start = ref_dt - timedelta(days=ref_dt.weekday())
+    prev_start = curr_start - timedelta(days=7)
+
+    def _bounds(d_str: str) -> Tuple[float, float, str]:
+        if day_boundaries_fn is not None:
+            return day_boundaries_fn(d_str)
+        dt = datetime.strptime(d_str, "%Y-%m-%d")
+        s_dt = datetime(dt.year, dt.month, dt.day, 0, 0, 0)
+        e_dt = datetime(dt.year, dt.month, dt.day, 23, 59, 59, 999999)
+        return s_dt.timestamp(), e_dt.timestamp(), d_str
+
+    def _aggregate_window(win_start: datetime) -> Dict[str, Any]:
+        dates = [(win_start + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days_in_window)]
+        total_sec = 0.0
+        overlap_sec = 0.0
+        focus_sec = 0.0
+        active_days = 0
+        peak_day = None
+        window_sessions: List[Dict[str, Any]] = []
+
+        for d_str in dates:
+            d_start_ts, d_end_ts, _ = _bounds(d_str)
+            day_rows = [
+                s for s in sessions
+                if s["start_ts"] < d_end_ts and s["end_ts"] > d_start_ts
+            ]
+            summary = compute_reality(
+                day_rows,
+                d_start_ts,
+                d_end_ts,
+                d_str,
+                ssi_alert_threshold=ssi_alert_threshold,
+                category_overrides=category_overrides,
+            )
+            day_sec = float(summary.get("true_exposure_seconds", 0.0))
+            total_sec += day_sec
+            overlap_sec += float(summary.get("second_screening_seconds", 0.0))
+            for cat in summary.get("category_breakdown", []):
+                if cat.get("category") == "Focus":
+                    focus_sec += float(cat.get("seconds", 0.0))
+            if day_sec > 0:
+                active_days += 1
+                if peak_day is None or day_sec > peak_day["seconds"]:
+                    peak_day = {
+                        "date": d_str,
+                        "weekday": datetime.strptime(d_str, "%Y-%m-%d").strftime("%a"),
+                        "seconds": round(day_sec, 1),
+                        "formatted": format_duration(day_sec),
+                    }
+                for row in day_rows:
+                    c_start = max(float(row["start_ts"]), d_start_ts)
+                    c_end = min(float(row["end_ts"]), d_end_ts)
+                    if c_end > c_start:
+                        window_sessions.append({**row, "start_ts": c_start, "end_ts": c_end})
+
+        avg_sec = (total_sec / active_days) if active_days > 0 else 0.0
+        raw_cat_sum = sum(
+            max(0.0, float(r["end_ts"]) - float(r["start_ts"]))
+            for r in window_sessions
+            if str(r.get("device_type", "")).lower() != "tv"
+        )
+        focus_pct = round((focus_sec / raw_cat_sum) * 100.0, 1) if raw_cat_sum > 0 else 0.0
+        win_start_ts, _, _ = _bounds(dates[0])
+        _, win_end_ts, _ = _bounds(dates[-1])
+        top_apps = compute_app_leaderboard(
+            window_sessions,
+            win_start_ts,
+            win_end_ts,
+            date_str=dates[-1],
+            category_overrides=category_overrides,
+        ).get("apps", [])[:3]
+
+        return {
+            "start_date": dates[0],
+            "end_date": dates[-1],
+            "active_days": active_days,
+            "total_seconds": round(total_sec, 1),
+            "total_formatted": format_duration(total_sec),
+            "daily_avg_seconds": round(avg_sec, 1),
+            "daily_avg_formatted": format_duration(avg_sec),
+            "overlap_seconds": round(overlap_sec, 1),
+            "overlap_formatted": format_duration(overlap_sec),
+            "focus_score_percent": focus_pct,
+            "peak_day": peak_day,
+            "top_apps": top_apps,
+            "dates": dates,
+        }
+
+    curr_win = _aggregate_window(curr_start)
+    prev_win = _aggregate_window(prev_start)
+    delta_sec = round(curr_win["total_seconds"] - prev_win["total_seconds"], 1)
+    msg = format_weekly_report_message(delta_sec, prev_win["active_days"], subject="your screens")
+    delta_pct = (
+        round((delta_sec / prev_win["total_seconds"]) * 100.0, 1)
+        if prev_win["total_seconds"] > 0
+        else None
+    )
+
+    return {
+        "week_key": ref_dt.strftime("%G-W%V"),
+        "reference_date": ref_dt.strftime("%Y-%m-%d"),
+        "compared_days": days_in_window,
+        "is_complete_week": days_in_window == 7,
+        "current_week": {k: v for k, v in curr_win.items() if k != "dates"},
+        "previous_week": {
+            "start_date": prev_win["start_date"],
+            "end_date": prev_win["end_date"],
+            "active_days": prev_win["active_days"],
+            "total_seconds": prev_win["total_seconds"],
+            "total_formatted": prev_win["total_formatted"],
+            "daily_avg_seconds": prev_win["daily_avg_seconds"],
+            "daily_avg_formatted": prev_win["daily_avg_formatted"],
+        },
+        "delta_seconds": delta_sec,
+        "delta_minutes": msg["delta_minutes"],
+        "delta_percent": delta_pct,
+        "direction": msg["direction"],
+        "notification_title": msg["notification_title"],
+        "notification_body": msg["notification_body"],
     }

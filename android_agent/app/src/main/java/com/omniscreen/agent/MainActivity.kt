@@ -1,10 +1,12 @@
 package com.omniscreen.agent
 
+import android.Manifest
 import android.app.Activity
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -16,6 +18,8 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -43,6 +47,7 @@ class MainActivity : Activity() {
     private lateinit var permissionButton: Button
     private lateinit var previewDurationText: TextView
     private lateinit var previewAppsText: TextView
+    private lateinit var previewWeeklyText: TextView
     private lateinit var combinedTimeText: TextView
     private lateinit var combinedGoalText: TextView
     private lateinit var combinedSyncMetaText: TextView
@@ -260,6 +265,14 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#98989E"))
             }
             addView(previewAppsText)
+
+            previewWeeklyText = TextView(this@MainActivity).apply {
+                text = "Weekly comparison: Calculating..."
+                textSize = 11f
+                setTextColor(Color.parseColor("#0A84FF"))
+                setPadding(0, 8, 0, 0)
+            }
+            addView(previewWeeklyText)
         }
         rootLayout.addView(previewCard)
 
@@ -370,6 +383,14 @@ class MainActivity : Activity() {
         rootLayout.addView(statusText)
 
         setContentView(scrollView)
+        WeeklyReportHelper.ensureChannel(applicationContext)
+        WeeklyReportHelper.scheduleSundayWeeklyAlarm(applicationContext)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 9501)
+        }
         handleIncomingPairingIntent(intent)
     }
 
@@ -642,9 +663,13 @@ class MainActivity : Activity() {
                 "No active foreground apps today yet."
             }
 
+            val weekly = WeeklyReportHelper.computePhoneWeeklySummary(applicationContext)
+            WeeklyReportHelper.maybeNotifySundayWeeklyReport(applicationContext)
+
             runOnUiThread {
                 previewDurationText.text = formattedTotal
                 previewAppsText.text = appsSummary
+                previewWeeklyText.text = "${weekly.notificationBody}  (${formatMinutes(weekly.thisWeekSeconds)} this wk)"
             }
         }
     }

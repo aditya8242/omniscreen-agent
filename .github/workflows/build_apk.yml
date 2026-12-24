@@ -6,6 +6,11 @@ on:
     paths:
       - "android_agent/**"
       - ".github/workflows/build_apk.yml"
+  pull_request:
+    branches: [ master ]
+    paths:
+      - "android_agent/**"
+      - ".github/workflows/build_apk.yml"
   workflow_dispatch:
 
 jobs:

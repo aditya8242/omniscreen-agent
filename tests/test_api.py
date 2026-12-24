@@ -571,3 +571,43 @@ def test_api_apps_leaderboard_and_dashboard_ui(client):
     assert "initFluidScroll" in dash_html
 
 
+def test_api_weekly_report_and_preferences(client):
+    from datetime import datetime, timedelta
+
+    # Sunday reference date -> Dec 21..27 vs Dec 14..20
+    prev_ts = datetime(2026, 12, 16, 14, 0, 0).timestamp()
+    curr_ts = datetime(2026, 12, 23, 14, 0, 0).timestamp()
+
+    client.post(
+        "/api/sync",
+        json={
+            "device_id": "pc-wk",
+            "device_name": "Workstation",
+            "device_type": "pc",
+            "sessions": [
+                {"start_ts": prev_ts, "end_ts": prev_ts + 3600, "app_name": "VS Code"},
+                {"start_ts": curr_ts, "end_ts": curr_ts + 1800, "app_name": "VS Code"},
+            ],
+        },
+    )
+
+    res = client.get("/api/weekly-report?date=2026-12-27")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["week_key"] == "2026-W52"
+    assert body["direction"] == "less"
+    assert body["delta_minutes"] == -30
+    assert body["notification_body"] == "You've used your screens 30 minutes less than last week"
+    assert body["notifications_enabled"] is True
+
+    pref_res = client.post("/api/weekly-report/preferences", json={"enabled": False})
+    assert pref_res.status_code == 200
+    assert pref_res.json()["notifications_enabled"] is False
+    assert client.get("/api/weekly-report?date=2026-12-27").json()["notifications_enabled"] is False
+
+    dash_html = client.get("/").text
+    assert 'id="weeklyReportCard"' in dash_html
+    assert 'id="inputWeeklyNotifications"' in dash_html
+    assert "loadWeeklyReport" in dash_html
+
+
