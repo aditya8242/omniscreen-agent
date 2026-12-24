@@ -2,11 +2,13 @@ import sys
 import time
 import logging
 import threading
+from datetime import datetime
 from typing import Callable, Optional, Dict, Any
 from PIL import Image, ImageDraw
 import requests
 
 from hub.paths import is_frozen, get_bundle_assets_dir, get_user_data_dir
+from hub.database import update_weekly_report_prefs
 
 logger = logging.getLogger("OmniTray")
 
@@ -115,6 +117,7 @@ class OmniScreenTray:
         self._latest_stats: Optional[Dict[str, Any]] = None
         self._running = False
         self._worker_thread: Optional[threading.Thread] = None
+        self._last_weekly_check_ts: float = 0.0
 
     def _fetch_stats(self) -> Optional[Dict[str, Any]]:
         try:
@@ -143,6 +146,35 @@ class OmniScreenTray:
         overlap = s.get("second_screening_formatted", "0m")
         return f"Today: {exposure} Screen Time ({overlap} Overlap)"
 
+    def maybe_notify_weekly_report(self, now: Optional[datetime] = None) -> bool:
+        """Fire a single Sunday-evening tray notification once per ISO week when enabled."""
+        current = now or datetime.now()
+        if current.weekday() != 6 or current.hour < 18:
+            return False
+        if not self._icon or not hasattr(self._icon, "notify"):
+            return False
+        try:
+            res = requests.get(f"{self._hub_url}/api/weekly-report", timeout=1.5)
+            if res.status_code != 200:
+                return False
+            report = res.json()
+        except Exception:
+            return False
+        if not report.get("notifications_enabled", True):
+            return False
+        week_key = str(report.get("week_key") or "")
+        if not week_key or week_key == str(report.get("last_notified_week") or ""):
+            return False
+        body = str(report.get("notification_body") or "Check your weekly report")
+        title = str(report.get("notification_title") or "OmniScreen Weekly Report")
+        try:
+            self._icon.notify(body, title=title)
+            update_weekly_report_prefs(last_notified_week=week_key)
+            return True
+        except Exception as e:
+            logger.debug(f"Could not show weekly report notification: {e}")
+            return False
+
     def _stats_update_worker(self):
         time.sleep(1.5)
         while self._running:
@@ -155,6 +187,9 @@ class OmniScreenTray:
                         self._icon.update_menu()
                     except Exception:
                         pass
+            if time.time() - self._last_weekly_check_ts >= 300.0:
+                self._last_weekly_check_ts = time.time()
+                self.maybe_notify_weekly_report()
             time.sleep(self._refresh_interval_sec)
 
     def _toggle_autostart(self, icon, item):

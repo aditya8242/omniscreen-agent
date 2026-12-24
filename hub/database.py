@@ -414,3 +414,56 @@ def delete_app_category_override(app_name: str, db_path: Optional[str] = None) -
         return False
     finally:
         conn.close()
+
+
+_WEEKLY_ENABLED_KEY = "_weekly_report_enabled"
+_WEEKLY_LAST_KEY = "_last_weekly_report_week"
+
+
+def get_weekly_report_prefs(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Return weekly report notification preference and last notified ISO week."""
+    prefs: Dict[str, Any] = {"enabled": True, "last_notified_week": ""}
+    conn = get_connection(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT key, value FROM settings WHERE key IN (?, ?)",
+            (_WEEKLY_ENABLED_KEY, _WEEKLY_LAST_KEY),
+        ).fetchall()
+        for row in rows:
+            if row["key"] == _WEEKLY_ENABLED_KEY:
+                prefs["enabled"] = str(row["value"]).strip().lower() in ("1", "true", "yes")
+            elif row["key"] == _WEEKLY_LAST_KEY:
+                prefs["last_notified_week"] = str(row["value"] or "")
+    except sqlite3.OperationalError:
+        return prefs
+    finally:
+        conn.close()
+    return prefs
+
+
+def update_weekly_report_prefs(
+    enabled: Optional[bool] = None,
+    last_notified_week: Optional[str] = None,
+    db_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Persist weekly report notification preferences in SQLite."""
+    rows = []
+    if enabled is not None:
+        rows.append((_WEEKLY_ENABLED_KEY, "1" if enabled else "0"))
+    if last_notified_week is not None:
+        rows.append((_WEEKLY_LAST_KEY, str(last_notified_week)))
+    if rows:
+        conn = get_connection(db_path)
+        try:
+            with conn:
+                conn.executemany(
+                    """
+                    INSERT INTO settings (key, value)
+                    VALUES (?, ?)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                    """,
+                    rows,
+                )
+        finally:
+            conn.close()
+    return get_weekly_report_prefs(db_path=db_path)

@@ -114,3 +114,11 @@ def test_post_category_override_blocks_non_localhost_client(isolated_db):
     )
     assert res_post.status_code == 403
     assert remote_client.get("/api/categories").json()["overrides"] == {}
+
+
+def test_post_weekly_report_prefs_blocks_non_localhost_client(isolated_db):
+    remote_client = TestClient(app, client=("192.168.1.42", 54321))
+    assert remote_client.get("/api/weekly-report").status_code == 200
+    res_post = remote_client.post("/api/weekly-report/preferences", json={"enabled": False})
+    assert res_post.status_code == 403
+    assert remote_client.get("/api/weekly-report").json()["notifications_enabled"] is True

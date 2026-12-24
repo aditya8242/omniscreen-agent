@@ -105,11 +105,22 @@ object UsageExtractor {
      * 4. Clamps midnight-spanning sessions strictly to [00:00:00 today, now].
      */
     fun extractTodayUsage(context: Context): Pair<List<SessionInterval>, List<AppUsageSummary>> {
+        return extractUsageRange(context, getStartOfDayMs(), System.currentTimeMillis())
+    }
+
+    /**
+     * Extracts exact foreground app screen time intervals within [rangeStartMs, rangeEndMs],
+     * matching Digital Wellbeing rules across any single day or multi-day window.
+     */
+    fun extractUsageRange(
+        context: Context,
+        rangeStartMs: Long,
+        rangeEndMs: Long
+    ): Pair<List<SessionInterval>, List<AppUsageSummary>> {
+        if (rangeEndMs <= rangeStartMs) return Pair(emptyList(), emptyList())
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
             ?: return Pair(emptyList(), emptyList())
 
-        val startOfDayMs = getStartOfDayMs()
-        val nowMs = System.currentTimeMillis()
         val pm = context.packageManager
 
         val excludedPackages = STATIC_EXCLUDED_PACKAGES + getInstalledLauncherPackages(pm)
@@ -143,9 +154,9 @@ object UsageExtractor {
             return resolved
         }
 
-        // Look back 6 hours before midnight ONLY to capture sessions open across 00:00:00
-        val queryStartMs = startOfDayMs - (6 * 3600 * 1000L)
-        val events = usm.queryEvents(queryStartMs, nowMs)
+        // Look back 6 hours before rangeStart ONLY to capture sessions open across boundary
+        val queryStartMs = rangeStartMs - (6 * 3600 * 1000L)
+        val events = usm.queryEvents(queryStartMs, rangeEndMs)
         val event = UsageEvents.Event()
 
         val intervals = mutableListOf<SessionInterval>()
@@ -160,8 +171,8 @@ object UsageExtractor {
             val pkg = activePkg
             val startMs = activeStartMs
             if (pkg != null && startMs > 0L && endMs > startMs) {
-                val clampedStart = maxOf(startMs, startOfDayMs)
-                val clampedEnd = minOf(endMs, nowMs)
+                val clampedStart = maxOf(startMs, rangeStartMs)
+                val clampedEnd = minOf(endMs, rangeEndMs)
                 if (clampedEnd > clampedStart) {
                     val deltaMs = clampedEnd - clampedStart
                     if (deltaMs >= 1000L) {
@@ -245,9 +256,9 @@ object UsageExtractor {
             }
         }
 
-        // Close currently open app up to the exact moment of querying
+        // Close currently open app up to the exact end of the requested range
         if (isScreenOn && activePkg != null && activeStartMs > 0L) {
-            closeActiveSession(nowMs)
+            closeActiveSession(rangeEndMs)
         }
 
         val appSummaries = appDurationMs.entries

@@ -534,6 +534,77 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       box-shadow: var(--card-shadow);
     }
 
+    /* Weekly Report Card */
+    .weekly-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .weekly-headline {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .weekly-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .weekly-stat-pill {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 9px 10px;
+    }
+
+    .weekly-stat-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .weekly-stat-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weekly-foot {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .settings-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin: 6px 0 12px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
     .leaderboard-controls {
       display: flex;
       gap: 8px;
@@ -1648,6 +1719,33 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
     </div>
 
+    <!-- 4b2. Digital Wellbeing Style Weekly Report Card -->
+    <div class="weekly-card" id="weeklyReportCard">
+      <div class="ssi-top-row">
+        <div class="ssi-label">Weekly Report</div>
+        <span id="weeklyDeltaBadge" class="history-delta-badge" style="display: inline-block;">Loading...</span>
+      </div>
+      <div class="weekly-headline" id="weeklyHeadline">Calculating weekly comparison...</div>
+      <div class="weekly-metrics-grid">
+        <div class="weekly-stat-pill">
+          <div class="weekly-stat-label">This Week</div>
+          <div class="weekly-stat-val" id="weeklyCurrTotal">--</div>
+        </div>
+        <div class="weekly-stat-pill">
+          <div class="weekly-stat-label">Last Week</div>
+          <div class="weekly-stat-val" id="weeklyPrevTotal">--</div>
+        </div>
+        <div class="weekly-stat-pill">
+          <div class="weekly-stat-label">Daily Avg</div>
+          <div class="weekly-stat-val" id="weeklyDailyAvg">--</div>
+        </div>
+      </div>
+      <div class="weekly-foot">
+        <span id="weeklyWindowLabel">Mon - Sun comparison</span>
+        <span id="weeklyTopAppLabel">Top app: --</span>
+      </div>
+    </div>
+
     <!-- 4c. Focus Score & Category Breakdown Card -->
     <div class="focus-card" id="focusCard">
       <div class="ssi-top-row">
@@ -1871,6 +1969,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <button type="button" class="leaderboard-dev-pill" data-idle-mins="15" onclick="selectIdlePreset(15)">15m</button>
       </div>
       <input type="number" id="inputIdleTimeout" class="modal-input" min="1" max="60" step="1" value="3" oninput="syncIdlePresetHighlight()" onkeydown="if(event.key==='Enter') saveSettingsModal()">
+      <label class="settings-toggle-row" for="inputWeeklyNotifications">
+        <span>Sunday Weekly Report Notification</span>
+        <input type="checkbox" id="inputWeeklyNotifications" checked>
+      </label>
       <div class="modal-actions">
         <button class="modal-btn modal-btn-cancel" onclick="closeSettingsModal()">Cancel</button>
         <button class="modal-btn modal-btn-primary" id="btnSaveSettings" onclick="saveSettingsModal()">Save Preferences</button>
@@ -1931,6 +2033,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     let leaderboardSearchQuery = "";
     let leaderboardExpanded = false;
     let currentSettings = { daily_goal_minutes: 480, ssi_alert_threshold: 25.0, idle_timeout_minutes: 3 };
+    let weeklyNotificationsEnabled = true;
     let toastTimer = null;
 
     function getTodayLocalDateStr() {
@@ -2096,6 +2199,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           setHubOnlineState(true);
           renderReality(data);
           loadHistoryTrend();
+          loadWeeklyReport();
           loadAppLeaderboard();
         } else {
           setHubOnlineState(false);
@@ -2119,6 +2223,63 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         latestHistoryData = data;
         renderHistoryTrend(data);
       } catch (e) {}
+    }
+
+    async function loadWeeklyReport() {
+      try {
+        const res = await fetch(`/api/weekly-report?date=${encodeURIComponent(selectedDate)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        renderWeeklyReport(data);
+      } catch (e) {}
+    }
+
+    function renderWeeklyReport(data) {
+      if (!data) return;
+      if (data.notifications_enabled !== undefined) {
+        weeklyNotificationsEnabled = Boolean(data.notifications_enabled);
+      }
+      const headlineEl = document.getElementById("weeklyHeadline");
+      const badgeEl = document.getElementById("weeklyDeltaBadge");
+      const currEl = document.getElementById("weeklyCurrTotal");
+      const prevEl = document.getElementById("weeklyPrevTotal");
+      const avgEl = document.getElementById("weeklyDailyAvg");
+      const winEl = document.getElementById("weeklyWindowLabel");
+      const topEl = document.getElementById("weeklyTopAppLabel");
+
+      const curr = data.current_week || {};
+      const prev = data.previous_week || {};
+      if (headlineEl) headlineEl.innerText = data.notification_body || "Check your weekly report";
+      if (currEl) currEl.innerText = curr.total_formatted || "0m";
+      if (prevEl) prevEl.innerText = prev.active_days > 0 ? (prev.total_formatted || "0m") : "No baseline";
+      if (avgEl) avgEl.innerText = curr.daily_avg_formatted || "0m";
+      if (winEl) {
+        const days = Number(data.compared_days || 7);
+        winEl.innerText = `${curr.start_date || ""} to ${curr.end_date || ""} (${days}d)`;
+      }
+      if (topEl) {
+        const top = Array.isArray(curr.top_apps) && curr.top_apps.length > 0 ? curr.top_apps[0] : null;
+        topEl.innerText = top ? `Top: ${top.app_name} (${top.formatted})` : "Top app: --";
+      }
+      if (badgeEl) {
+        if (data.direction === "baseline_missing") {
+          badgeEl.innerText = "First Week";
+          badgeEl.style.color = "#0A84FF";
+          badgeEl.style.background = "rgba(10, 132, 255, 0.14)";
+        } else if (data.direction === "less") {
+          badgeEl.innerText = data.delta_percent !== null ? `${data.delta_percent}%` : "Down";
+          badgeEl.style.color = "#30D158";
+          badgeEl.style.background = "rgba(48, 209, 88, 0.14)";
+        } else if (data.direction === "more") {
+          badgeEl.innerText = data.delta_percent !== null ? `+${data.delta_percent}%` : "Up";
+          badgeEl.style.color = "#FF9F0A";
+          badgeEl.style.background = "rgba(255, 159, 10, 0.14)";
+        } else {
+          badgeEl.innerText = "Even";
+          badgeEl.style.color = "#8E8E93";
+          badgeEl.style.background = "rgba(142, 142, 147, 0.16)";
+        }
+      }
     }
 
     function renderHistoryTrend(data) {
@@ -2884,17 +3045,22 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const goalInput = document.getElementById("inputDailyGoal");
       const ssiInput = document.getElementById("inputSsiThreshold");
       const idleInput = document.getElementById("inputIdleTimeout");
+      const weeklyToggle = document.getElementById("inputWeeklyNotifications");
       if (!modal) return;
 
       if (goalInput) goalInput.value = currentSettings.daily_goal_minutes;
       if (ssiInput) ssiInput.value = currentSettings.ssi_alert_threshold;
       if (idleInput) idleInput.value = currentSettings.idle_timeout_minutes || 3;
+      if (weeklyToggle) weeklyToggle.checked = Boolean(weeklyNotificationsEnabled);
       syncIdlePresetHighlight();
       updateGoalPreview();
       modal.style.display = "flex";
 
       try {
-        const res = await fetch("/api/settings", { cache: "no-store" });
+        const [res, wRes] = await Promise.all([
+          fetch("/api/settings", { cache: "no-store" }),
+          fetch("/api/weekly-report", { cache: "no-store" }),
+        ]);
         if (res.ok) {
           const data = await res.json();
           currentSettings = {
@@ -2907,6 +3073,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           if (idleInput) idleInput.value = currentSettings.idle_timeout_minutes;
           syncIdlePresetHighlight();
           updateGoalPreview();
+        }
+        if (wRes.ok) {
+          const wData = await wRes.json();
+          if (wData.notifications_enabled !== undefined) {
+            weeklyNotificationsEnabled = Boolean(wData.notifications_enabled);
+            if (weeklyToggle) weeklyToggle.checked = weeklyNotificationsEnabled;
+          }
         }
       } catch (e) {}
     }
@@ -2953,6 +3126,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           const body = await res.json();
           if (body.settings) {
             currentSettings = body.settings;
+          }
+          const weeklyToggle = document.getElementById("inputWeeklyNotifications");
+          if (weeklyToggle) {
+            weeklyNotificationsEnabled = Boolean(weeklyToggle.checked);
+            await fetch("/api/weekly-report/preferences", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ enabled: weeklyNotificationsEnabled }),
+            });
           }
           closeSettingsModal();
           showToast("Local preferences saved.");

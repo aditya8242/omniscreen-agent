@@ -31,9 +31,17 @@ from hub.database import (
     get_app_category_overrides,
     set_app_category_override,
     delete_app_category_override,
+    get_weekly_report_prefs,
+    update_weekly_report_prefs,
 )
 from hub.categories import VALID_CATEGORIES, classify_app
-from hub.overlap import compute_reality, compute_app_leaderboard, format_duration, _clean_app_display_name
+from hub.overlap import (
+    compute_reality,
+    compute_app_leaderboard,
+    compute_weekly_report,
+    format_duration,
+    _clean_app_display_name,
+)
 from hub.dashboard import DASHBOARD_HTML
 from hub.network import get_active_lan_ip
 from hub.paths import get_bundle_assets_dir
@@ -195,6 +203,10 @@ class CategoryOverridePayload(BaseModel):
         if not clean:
             raise ValueError("app_name cannot be blank")
         return clean
+
+
+class WeeklyReportPrefsPayload(BaseModel):
+    enabled: bool
 
 
 @app.get("/favicon.svg")
@@ -616,6 +628,50 @@ def save_settings(payload: SettingsPayload):
         "status": "ok",
         "message": "Local preferences saved.",
         "settings": updated,
+    }
+
+
+@app.get("/api/weekly-report")
+def get_weekly_report(
+    date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+):
+    """Return week-over-week screen time comparison and notification copy."""
+    try:
+        if date:
+            ref_dt = datetime.strptime(date, "%Y-%m-%d")
+        else:
+            now = datetime.now()
+            ref_dt = datetime(now.year, now.month, now.day)
+
+        prev_start = (ref_dt - timedelta(days=ref_dt.weekday() + 7)).strftime("%Y-%m-%d")
+        ref_str = ref_dt.strftime("%Y-%m-%d")
+        all_sessions = get_sessions_for_date_range(start_date=prev_start, end_date=ref_str)
+        settings = get_settings()
+        category_overrides = get_app_category_overrides()
+        report = compute_weekly_report(
+            all_sessions,
+            reference_date=ref_str,
+            ssi_alert_threshold=settings["ssi_alert_threshold"],
+            category_overrides=category_overrides,
+            day_boundaries_fn=get_day_boundaries,
+        )
+        weekly_prefs = get_weekly_report_prefs()
+        report["notifications_enabled"] = weekly_prefs["enabled"]
+        report["last_notified_week"] = weekly_prefs["last_notified_week"]
+        return report
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid date: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not compute weekly report: {str(e)}")
+
+
+@app.post("/api/weekly-report/preferences", dependencies=[Depends(require_localhost)])
+def save_weekly_report_prefs(payload: WeeklyReportPrefsPayload):
+    updated = update_weekly_report_prefs(enabled=payload.enabled)
+    return {
+        "status": "ok",
+        "notifications_enabled": updated["enabled"],
+        "last_notified_week": updated["last_notified_week"],
     }
 
 
