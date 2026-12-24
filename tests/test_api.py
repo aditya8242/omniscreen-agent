@@ -1,4 +1,6 @@
 import pytest
+import csv
+import io
 import os
 import tempfile
 from fastapi.testclient import TestClient
@@ -150,7 +152,9 @@ def test_api_export_csv_and_json(client):
     assert res_csv.status_code == 200
     assert "text/csv" in res_csv.headers["content-type"]
     assert "attachment; filename=" in res_csv.headers.get("content-disposition", "")
-    lines = res_csv.text.strip().splitlines()
+    assert res_csv.content.startswith(b"\xef\xbb\xbf")
+    assert res_csv.headers["content-type"].lower() == "text/csv; charset=utf-8"
+    lines = res_csv.text.lstrip("\ufeff").strip().splitlines()
     assert len(lines) == 3  # Header + 2 rows
     assert lines[0] == "device_id,device_name,device_type,app_name,start_time,end_time,duration_seconds,app_category"
     assert "export_pc_1,Developer Machine,pc,PyCharm" in lines[1]
@@ -196,6 +200,67 @@ def test_api_export_csv_and_json(client):
     res_json_ov = client.get(f"/api/export?format=json&start_date={date_str}&end_date={date_str}")
     assert res_json_ov.json()["sessions"][1]["app_category"] == "Focus"
     client.post("/api/categories/override", json={"app_name": "Chrome", "category": "Auto"})
+
+
+def test_api_export_csv_bom_and_formula_sanitization(client):
+    """CSV exports are BOM-prefixed, Excel-safe, and preserve unicode; JSON stays raw."""
+    from datetime import datetime
+
+    base_ts = 1731810000.0
+    dangerous_device_name = '=HYPERLINK("http://example.invalid")'
+    sessions = [
+        {"start_ts": base_ts, "end_ts": base_ts + 60.0, "app_name": "Café — 音楽"},
+        {"start_ts": base_ts + 120.0, "end_ts": base_ts + 180.0, "app_name": "=SUM(A1:A2)"},
+        {"start_ts": base_ts + 240.0, "end_ts": base_ts + 300.0, "app_name": "+1+1"},
+        {"start_ts": base_ts + 360.0, "end_ts": base_ts + 420.0, "app_name": "-1+1"},
+        {"start_ts": base_ts + 480.0, "end_ts": base_ts + 540.0, "app_name": "@SUM(1,1)"},
+    ]
+    sync_res = client.post(
+        "/api/sync",
+        json={
+            "device_id": "csv_safety_device",
+            "device_name": dangerous_device_name,
+            "device_type": "pc",
+            "sessions": sessions,
+        },
+    )
+    assert sync_res.status_code == 200
+    date_str = datetime.fromtimestamp(base_ts).strftime("%Y-%m-%d")
+
+    res_csv = client.get(f"/api/export?format=csv&start_date={date_str}&end_date={date_str}")
+    assert res_csv.status_code == 200
+    assert res_csv.headers["content-type"].lower() == "text/csv; charset=utf-8"
+    assert res_csv.content.startswith(b"\xef\xbb\xbf")
+
+    rows = list(csv.reader(io.StringIO(res_csv.content.decode("utf-8-sig"))))
+    assert len(rows) == 1 + len(sessions)
+    assert rows[0] == [
+        "device_id",
+        "device_name",
+        "device_type",
+        "app_name",
+        "start_time",
+        "end_time",
+        "duration_seconds",
+        "app_category",
+    ]
+    assert [row[3] for row in rows[1:]] == [
+        "Café — 音楽",
+        "'=SUM(A1:A2)",
+        "'+1+1",
+        "'-1+1",
+        "'@SUM(1,1)",
+    ]
+    assert all(row[1] == "'" + dangerous_device_name for row in rows[1:])
+    for row in rows[1:]:
+        for cell in row:
+            assert not cell.startswith(("=", "+", "-", "@", "\t", "\r"))
+
+    res_json = client.get(f"/api/export?format=json&start_date={date_str}&end_date={date_str}")
+    assert res_json.status_code == 200
+    json_sessions = {s["app_name"]: s for s in res_json.json()["sessions"]}
+    assert json_sessions["=SUM(A1:A2)"]["device_name"] == dangerous_device_name
+    assert json_sessions["Café — 音楽"]["device_name"] == dangerous_device_name
 
 
 def test_api_reality_card_export_components(client):
