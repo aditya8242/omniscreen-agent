@@ -34,7 +34,7 @@ def format_duration(seconds: float) -> str:
     s = max(0.0, float(seconds or 0.0))
     if s < 30.0:
         return "0m"
-    total_minutes = int(round(s / 60.0))
+    total_minutes = int((s + 30.0) // 60.0)
     hours = total_minutes // 60
     minutes = total_minutes % 60
     if hours > 0:
