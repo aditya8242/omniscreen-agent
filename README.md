@@ -232,6 +232,8 @@ OmniScreen grows directly through community testers and contributors:
 - **Cross-Platform Builders:** Help bring native foreground tracking to macOS and Linux in [Issue #36](https://github.com/aditya8242/omniscreen-agent/issues/36).
 - **Developers:** See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local Python + Kotlin setup, `pytest tests/`, and pull request guidelines.
 
+If OmniScreen gave you a clearer view of your real screen time, consider **starring the repository** so more users and open-source contributors can discover it.
+
 ---
 
 ## License
