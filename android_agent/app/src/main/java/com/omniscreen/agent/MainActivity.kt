@@ -402,11 +402,55 @@ class MainActivity : Activity() {
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 16, 0, 16) }
+            ).apply { setMargins(0, 16, 0, 12) }
             layoutParams = params
             setOnClickListener { triggerSync() }
         }
         rootLayout.addView(syncButton)
+
+        // 5B. Simple Secondary Share Card Action
+        val shareCardButton = Button(this).apply {
+            text = "Share Reality Card"
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1C1C20"))
+                cornerRadius = 999f
+                setStroke(2, Color.argb(38, 255, 255, 255))
+            }
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(28, 22, 28, 22)
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, 16) }
+            layoutParams = params
+            setOnClickListener {
+                if (!hasUsageAccess() && HubSyncWorker.getCachedRealityForToday(applicationContext) == null) {
+                    Toast.makeText(this@MainActivity, "Grant Usage Access first to share today's card.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                isEnabled = false
+                text = "Preparing Card..."
+                thread {
+                    try {
+                        val chooser = ShareCardHelper.buildShareIntent(applicationContext)
+                        runOnUiThread {
+                            isEnabled = true
+                            text = "Share Reality Card"
+                            startActivity(chooser)
+                        }
+                    } catch (e: Exception) {
+                        runOnUiThread {
+                            isEnabled = true
+                            text = "Share Reality Card"
+                            Toast.makeText(this@MainActivity, "Could not generate share card.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        }
+        rootLayout.addView(shareCardButton)
 
         // 6. Live Status Readout
         statusText = TextView(this).apply {
