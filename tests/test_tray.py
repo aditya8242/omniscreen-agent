@@ -273,3 +273,125 @@ def test_tray_weekly_report_notification_sunday_only(monkeypatch):
     mock_resp.json.return_value["last_notified_week"] = "2026-W52"
     assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 20, 0)) is False
     assert tray._icon.notify.call_count == 1
+
+
+def test_tray_menu_status_with_focus_score():
+    tray = OmniScreenTray(on_open_dashboard=lambda: None, on_quit=lambda: None)
+
+    stats = {
+        "true_exposure_formatted": "4h 12m",
+        "second_screening_formatted": "18m",
+        "focus_score_percent": 62.4,
+    }
+    assert tray._format_menu_status(stats) == "Today: 4h 12m (18m Overlap, 62% Focus)"
+
+    # Rounding up and 0% edge case
+    assert tray._format_menu_status({
+        "true_exposure_formatted": "1h 05m",
+        "second_screening_formatted": "0m",
+        "focus_score_percent": 74.6,
+    }) == "Today: 1h 05m (0m Overlap, 75% Focus)"
+    assert tray._format_menu_status({
+        "true_exposure_formatted": "30m",
+        "second_screening_formatted": "0m",
+        "focus_score_percent": 0,
+    }) == "Today: 30m (0m Overlap, 0% Focus)"
+
+    # Non-numeric / None / NaN / bool focus_score_percent safely falls back
+    for bad_focus in (None, "62%", True, float("nan")):
+        assert tray._format_menu_status({
+            "true_exposure_formatted": "2h 00m",
+            "second_screening_formatted": "10m",
+            "focus_score_percent": bad_focus,
+        }) == "Today: 2h 00m Screen Time (10m Overlap)"
+
+    # Reads from cached _latest_stats when stats argument is omitted
+    tray._latest_stats = stats
+    assert tray._format_menu_status() == "Today: 4h 12m (18m Overlap, 62% Focus)"
+
+
+def test_tray_weekly_menu_status_and_fetch_fallback(monkeypatch):
+    tray = OmniScreenTray(on_open_dashboard=lambda: None, on_quit=lambda: None)
+
+    # Default fallback when unavailable or missing/empty notification_body
+    assert tray._format_weekly_menu_status() == "Weekly: Calculating..."
+    assert tray._format_weekly_menu_status({}) == "Weekly: Calculating..."
+    assert tray._format_weekly_menu_status({"notification_body": "   "}) == "Weekly: Calculating..."
+    assert tray._format_weekly_menu_status({"notification_body": None}) == "Weekly: Calculating..."
+
+    # Formatted when notification_body is present
+    report = {"notification_body": "You've used your screens 15m less than last week"}
+    assert (
+        tray._format_weekly_menu_status(report)
+        == "Weekly: You've used your screens 15m less than last week"
+    )
+    tray._latest_weekly = report
+    assert (
+        tray._format_weekly_menu_status()
+        == "Weekly: You've used your screens 15m less than last week"
+    )
+
+    # _fetch_weekly_report handles network failure and non-200 safely
+    monkeypatch.setattr("hub.tray.requests.get", MagicMock(side_effect=Exception("Connection refused")))
+    assert tray._fetch_weekly_report() is None
+
+    bad_resp = MagicMock(status_code=500)
+    monkeypatch.setattr("hub.tray.requests.get", MagicMock(return_value=bad_resp))
+    assert tray._fetch_weekly_report() is None
+
+    ok_resp = MagicMock(status_code=200)
+    ok_resp.json.return_value = report
+    monkeypatch.setattr("hub.tray.requests.get", MagicMock(return_value=ok_resp))
+    assert tray._fetch_weekly_report() == report
+
+
+def test_tray_menu_includes_today_and_weekly_status_rows(monkeypatch):
+    created_items = []
+
+    class FakeMenuItem:
+        def __init__(self, text, action=None, enabled=True, default=False, checked=None):
+            self.text = text
+            self.action = action
+            self.enabled = enabled
+            self.default = default
+            self.checked = checked
+            created_items.append(self)
+
+    class FakeMenu:
+        SEPARATOR = object()
+
+        def __init__(self, *items):
+            self.items = items
+
+    class FakeIcon:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        def run(self):
+            pass
+
+        def stop(self):
+            pass
+
+    fake_pystray = MagicMock(Menu=FakeMenu, MenuItem=FakeMenuItem, Icon=FakeIcon)
+    monkeypatch.setitem(sys.modules, "pystray", fake_pystray)
+
+    tray = OmniScreenTray(on_open_dashboard=lambda: None, on_quit=lambda: None)
+    tray._latest_stats = {
+        "true_exposure_formatted": "2h 15m",
+        "second_screening_formatted": "12m",
+        "focus_score_percent": 68,
+    }
+    tray._latest_weekly = {
+        "notification_body": "You've used your screens 10m less than last week",
+    }
+    monkeypatch.setattr(tray, "_stats_update_worker", lambda: None)
+
+    assert tray.run_blocking() is True
+    assert created_items[0].enabled is False
+    assert created_items[0].text(created_items[0]) == "Today: 2h 15m (12m Overlap, 68% Focus)"
+    assert created_items[1].enabled is False
+    assert (
+        created_items[1].text(created_items[1])
+        == "Weekly: You've used your screens 10m less than last week"
+    )

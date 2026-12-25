@@ -1,4 +1,5 @@
 import sys
+import math
 import time
 import logging
 import threading
@@ -115,6 +116,7 @@ class OmniScreenTray:
         self._refresh_interval_sec = refresh_interval_sec
         self._icon = None
         self._latest_stats: Optional[Dict[str, Any]] = None
+        self._latest_weekly: Optional[Dict[str, Any]] = None
         self._running = False
         self._worker_thread: Optional[threading.Thread] = None
         self._last_weekly_check_ts: float = 0.0
@@ -124,6 +126,16 @@ class OmniScreenTray:
             res = requests.get(f"{self._hub_url}/api/reality", timeout=1.5)
             if res.status_code == 200:
                 return res.json()
+        except Exception:
+            pass
+        return None
+
+    def _fetch_weekly_report(self) -> Optional[Dict[str, Any]]:
+        try:
+            res = requests.get(f"{self._hub_url}/api/weekly-report", timeout=1.5)
+            if res.status_code == 200:
+                data = res.json()
+                return data if isinstance(data, dict) else None
         except Exception:
             pass
         return None
@@ -139,12 +151,29 @@ class OmniScreenTray:
         return tip[:127]
 
     def _format_menu_status(self, stats: Optional[Dict[str, Any]] = None) -> str:
-        s = stats or self._latest_stats
+        s = stats if stats is not None else self._latest_stats
         if not s or "true_exposure_formatted" not in s:
             return "Today: Calculating Screen Time..."
         exposure = s.get("true_exposure_formatted", "0m")
         overlap = s.get("second_screening_formatted", "0m")
+        focus_raw = s.get("focus_score_percent")
+        if (
+            isinstance(focus_raw, (int, float))
+            and not isinstance(focus_raw, bool)
+            and math.isfinite(focus_raw)
+        ):
+            focus_pct = round(focus_raw)
+            return f"Today: {exposure} ({overlap} Overlap, {focus_pct}% Focus)"
         return f"Today: {exposure} Screen Time ({overlap} Overlap)"
+
+    def _format_weekly_menu_status(self, report: Optional[Dict[str, Any]] = None) -> str:
+        r = report if report is not None else self._latest_weekly
+        if not isinstance(r, dict):
+            return "Weekly: Calculating..."
+        body = r.get("notification_body")
+        if isinstance(body, str) and body.strip():
+            return f"Weekly: {body.strip()}"
+        return "Weekly: Calculating..."
 
     def maybe_notify_weekly_report(self, now: Optional[datetime] = None) -> bool:
         """Fire a single Sunday-evening tray notification once per ISO week when enabled."""
@@ -153,13 +182,10 @@ class OmniScreenTray:
             return False
         if not self._icon or not hasattr(self._icon, "notify"):
             return False
-        try:
-            res = requests.get(f"{self._hub_url}/api/weekly-report", timeout=1.5)
-            if res.status_code != 200:
-                return False
-            report = res.json()
-        except Exception:
+        report = self._fetch_weekly_report()
+        if not report:
             return False
+        self._latest_weekly = report
         if not report.get("notifications_enabled", True):
             return False
         week_key = str(report.get("week_key") or "")
@@ -178,18 +204,28 @@ class OmniScreenTray:
     def _stats_update_worker(self):
         time.sleep(1.5)
         while self._running:
+            menu_dirty = False
             stats = self._fetch_stats()
             if stats:
                 self._latest_stats = stats
+                menu_dirty = True
                 if self._icon:
                     try:
                         self._icon.title = self._format_tooltip(stats)
-                        self._icon.update_menu()
                     except Exception:
                         pass
             if time.time() - self._last_weekly_check_ts >= 300.0:
                 self._last_weekly_check_ts = time.time()
+                weekly = self._fetch_weekly_report()
+                if weekly:
+                    self._latest_weekly = weekly
+                    menu_dirty = True
                 self.maybe_notify_weekly_report()
+            if menu_dirty and self._icon:
+                try:
+                    self._icon.update_menu()
+                except Exception:
+                    pass
             time.sleep(self._refresh_interval_sec)
 
     def _toggle_autostart(self, icon, item):
@@ -216,6 +252,7 @@ class OmniScreenTray:
 
         menu = pystray.Menu(
             pystray.MenuItem(lambda item: self._format_menu_status(), action=None, enabled=False),
+            pystray.MenuItem(lambda item: self._format_weekly_menu_status(), action=None, enabled=False),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Open OmniScreen Dashboard", self._handle_open, default=True),
             pystray.MenuItem(
