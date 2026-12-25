@@ -13,6 +13,8 @@ All notable changes to OmniScreen are documented in this file.
 - Expanded default desktop and Android app categorization rules (`#38`, `@dantebo3010`).
 - Keyboard shortcuts in the desktop dashboard (`ArrowLeft`, `ArrowRight`, `R`, `T`, plus editable-field/modal guards) (`#51`, `@Rewaskc02-lang`).
 - Optional `device_id` query filter, sanitized CSV filename suffixes, and inverted date-range (`400`) validation on `GET /api/export` (`#54`, `@moaedsamer`).
+- Focus Score and weekly comparison status displayed inside the Windows System Tray menu (`#57`, `@moaedsamer`).
+- Hub version field exposed on `GET /api/status` (`#56`, `@Lazorisnotgood`).
 - Automated test coverage for packaged runtime paths and LAN detection (`#45`, `@Rewaskc02-lang`).
 - GitHub repository community standards: PR verification/AI disclosure template (`#42`) and `Star on GitHub` showcase updates.
 
