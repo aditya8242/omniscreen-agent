@@ -216,6 +216,98 @@ def test_api_export_csv_and_json(client):
     client.post("/api/categories/override", json={"app_name": "Chrome", "category": "Auto"})
 
 
+def test_api_export_device_id_filter_and_date_validation(client):
+    from datetime import datetime
+
+    base_ts = 1732000000.0
+    date_str = datetime.fromtimestamp(base_ts).strftime("%Y-%m-%d")
+
+    assert client.post(
+        "/api/sync",
+        json={
+            "device_id": "export_pc_a",
+            "device_name": "Work PC",
+            "device_type": "pc",
+            "sessions": [
+                {"start_ts": base_ts, "end_ts": base_ts + 1800.0, "app_name": "PyCharm"},
+            ],
+        },
+    ).status_code == 200
+    assert client.post(
+        "/api/sync",
+        json={
+            "device_id": "export_phone_b",
+            "device_name": "Pixel Phone",
+            "device_type": "android",
+            "sessions": [
+                {"start_ts": base_ts + 600.0, "end_ts": base_ts + 1200.0, "app_name": "WhatsApp"},
+            ],
+        },
+    ).status_code == 200
+
+    # CSV filtered by device_id returns only that device and appends a sanitized suffix
+    res_csv = client.get(
+        f"/api/export?format=csv&start_date={date_str}&end_date={date_str}&device_id=export_pc_a"
+    )
+    assert res_csv.status_code == 200
+    assert (
+        res_csv.headers.get("content-disposition")
+        == f'attachment; filename="omniscreen_sessions_{date_str}_to_{date_str}_export_pc_a.csv"'
+    )
+    csv_lines = res_csv.text.lstrip("\ufeff").strip().splitlines()
+    assert len(csv_lines) == 2
+    assert "export_pc_a,Work PC,pc,PyCharm" in csv_lines[1]
+    assert "export_phone_b" not in res_csv.text
+
+    # JSON filtered by device_id returns only that device
+    res_json = client.get(
+        f"/api/export?format=json&start_date={date_str}&end_date={date_str}&device_id=export_phone_b"
+    )
+    assert res_json.status_code == 200
+    data = res_json.json()
+    assert data["count"] == 1
+    assert data["device_id"] == "export_phone_b"
+    assert [s["device_id"] for s in data["sessions"]] == ["export_phone_b"]
+    assert data["sessions"][0]["app_name"] == "WhatsApp"
+
+    # Omitting device_id preserves existing filenames and JSON response structure
+    res_default_csv = client.get(f"/api/export?format=csv&start_date={date_str}&end_date={date_str}")
+    assert res_default_csv.status_code == 200
+    assert (
+        res_default_csv.headers.get("content-disposition")
+        == f'attachment; filename="omniscreen_sessions_{date_str}_to_{date_str}.csv"'
+    )
+    assert len(res_default_csv.text.lstrip("\ufeff").strip().splitlines()) == 3
+
+    res_default_json = client.get(f"/api/export?format=json&start_date={date_str}&end_date={date_str}")
+    assert res_default_json.status_code == 200
+    default_data = res_default_json.json()
+    assert set(default_data.keys()) == {"sessions", "count", "start_date", "end_date"}
+    assert default_data["count"] == 2
+
+    # Special characters in device_id are sanitized in Content-Disposition filename
+    res_sanitized = client.get(
+        f"/api/export?format=csv&start_date={date_str}&end_date={date_str}&device_id=bad%2Fdev%22name%3Bx"
+    )
+    assert res_sanitized.status_code == 200
+    assert (
+        res_sanitized.headers.get("content-disposition")
+        == f'attachment; filename="omniscreen_sessions_{date_str}_to_{date_str}_bad_dev_name_x.csv"'
+    )
+
+    # Inverted date range returns HTTP 400 for both CSV and JSON
+    for fmt in ("csv", "json"):
+        res_bad_range = client.get(
+            f"/api/export?format={fmt}&start_date=2025-02-10&end_date=2025-02-01"
+        )
+        assert res_bad_range.status_code == 400
+        assert res_bad_range.json()["detail"] == "start_date cannot be after end_date"
+
+    # Empty device_id query parameter is rejected by Query(min_length=1)
+    res_empty_device = client.get("/api/export?format=json&device_id=")
+    assert res_empty_device.status_code == 422
+
+
 def test_api_export_csv_bom_and_formula_sanitization(client):
     """CSV exports are BOM-prefixed, Excel-safe, and preserve unicode; JSON stays raw."""
     from datetime import datetime

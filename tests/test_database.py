@@ -180,3 +180,51 @@ def test_date_range_requires_overlap_at_start(temp_db, end_date):
     insert_sessions_idempotent("pc", "PC", "pc", sessions, db_path=temp_db)
     rows = get_sessions_for_date_range("2025-01-02", end_date, db_path=temp_db)
     assert [row["app_name"] for row in rows] == ["Spans midnight", "Starts at midnight"]
+
+
+def test_database_get_sessions_for_date_range_device_filter(temp_db):
+    from hub.database import get_sessions_for_date_range
+
+    day1 = datetime(2025, 3, 10, 9, 0, 0).timestamp()
+    day2 = datetime(2025, 3, 11, 9, 0, 0).timestamp()
+
+    insert_sessions_idempotent(
+        device_id="pc_filter_a",
+        device_name="Workstation",
+        device_type="pc",
+        sessions=[
+            {"start_ts": day1, "end_ts": day1 + 1200, "app_name": "VS Code"},
+            {"start_ts": day2, "end_ts": day2 + 600, "app_name": "Terminal"},
+        ],
+        db_path=temp_db,
+    )
+    insert_sessions_idempotent(
+        device_id="phone_filter_b",
+        device_name="Pixel",
+        device_type="android",
+        sessions=[
+            {"start_ts": day1 + 300, "end_ts": day1 + 900, "app_name": "WhatsApp"},
+        ],
+        db_path=temp_db,
+    )
+
+    pc_only = get_sessions_for_date_range(device_id="pc_filter_a", db_path=temp_db)
+    assert [s["app_name"] for s in pc_only] == ["VS Code", "Terminal"]
+    assert all(s["device_id"] == "pc_filter_a" for s in pc_only)
+
+    day1_pc = get_sessions_for_date_range(
+        start_date="2025-03-10",
+        end_date="2025-03-10",
+        device_id="pc_filter_a",
+        db_path=temp_db,
+    )
+    assert [s["app_name"] for s in day1_pc] == ["VS Code"]
+
+    phone_only = get_sessions_for_date_range(device_id="phone_filter_b", db_path=temp_db)
+    assert [s["app_name"] for s in phone_only] == ["WhatsApp"]
+
+    unfiltered = get_sessions_for_date_range(device_id="   ", db_path=temp_db)
+    assert len(unfiltered) == 3
+
+    unknown = get_sessions_for_date_range(device_id="nonexistent_device", db_path=temp_db)
+    assert unknown == []

@@ -211,10 +211,12 @@ def get_sessions_for_day(date_str: Optional[str] = None, db_path: Optional[str] 
 def get_sessions_for_date_range(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    device_id: Optional[str] = None,
     db_path: Optional[str] = None
 ) -> List[Dict[str, Any]]:
     """
-    Fetch all recorded sessions across devices within an optional [start_date, end_date] range.
+    Fetch all recorded sessions across devices within an optional [start_date, end_date] range,
+    optionally filtered to a single device_id.
     Dates are formatted as 'YYYY-MM-DD'. If omitted, queries all available history.
     """
     conn = get_connection(db_path)
@@ -239,6 +241,10 @@ def get_sessions_for_date_range(
             end_ts = datetime(dt_end.year, dt_end.month, dt_end.day, 23, 59, 59, 999999).timestamp()
             conditions.append("s.start_ts <= ?")
             params.append(end_ts)
+
+        if device_id and device_id.strip():
+            conditions.append("s.device_id = ?")
+            params.append(device_id.strip())
 
         if conditions:
             query += " WHERE " + " AND ".join(conditions)
