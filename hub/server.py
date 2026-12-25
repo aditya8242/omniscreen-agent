@@ -713,18 +713,35 @@ def _sanitize_csv_cell(value: Any) -> Any:
     return value
 
 
+def _sanitize_filename_segment(value: str) -> str:
+    """Keep only safe ASCII filename characters for Content-Disposition."""
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", value).strip("._-")
+    return cleaned or "device"
+
+
 @app.get("/api/export")
 def export_sessions(
     format: str = Query("csv", pattern=r"^(?i)(csv|json)$"),
     start_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     end_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    device_id: Optional[str] = Query(None, min_length=1, max_length=128),
 ):
     """
     Export raw screen time session records as CSV or JSON.
-    Allows filtering by an optional [start_date, end_date] window.
+    Allows filtering by an optional [start_date, end_date] window and optional device_id.
     """
     try:
-        sessions = get_sessions_for_date_range(start_date=start_date, end_date=end_date)
+        if start_date and end_date and start_date > end_date:
+            raise HTTPException(status_code=400, detail="start_date cannot be after end_date")
+
+        clean_device_id = device_id.strip() if device_id else None
+        clean_device_id = clean_device_id or None
+
+        sessions = get_sessions_for_date_range(
+            start_date=start_date,
+            end_date=end_date,
+            device_id=clean_device_id,
+        )
         overrides = get_app_category_overrides()
         fmt = format.lower()
 
@@ -758,7 +775,8 @@ def export_sessions(
                     app_category,
                 ])
 
-            filename = f"omniscreen_sessions_{start_date or 'all'}_to_{end_date or 'all'}.csv"
+            device_suffix = f"_{_sanitize_filename_segment(clean_device_id)}" if clean_device_id else ""
+            filename = f"omniscreen_sessions_{start_date or 'all'}_to_{end_date or 'all'}{device_suffix}.csv"
             return Response(
                 content=output.getvalue().encode("utf-8-sig"),
                 media_type="text/csv; charset=utf-8",
@@ -787,12 +805,15 @@ def export_sessions(
                     "duration_seconds": duration,
                     "app_category": app_category,
                 })
-            return {
+            payload: Dict[str, Any] = {
                 "sessions": export_data,
                 "count": len(export_data),
                 "start_date": start_date,
                 "end_date": end_date,
             }
+            if clean_device_id:
+                payload["device_id"] = clean_device_id
+            return payload
         else:
             raise HTTPException(status_code=400, detail="Invalid export format. Supported formats: csv, json")
     except HTTPException:
