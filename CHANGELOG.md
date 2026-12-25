@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to OmniScreen are documented in this file.
+
+## Unreleased (master -> v0.9.6-beta)
+
+### Added
+- Digital Wellbeing-style Sunday Weekly Report summaries, desktop dashboard card, Sunday tray alerts, and Android weekly delta notifications (`#43`).
+- Periodic background Wi-Fi auto-sync for Android backed by `JobScheduler` with UI toggle (`AutoSyncJobService.kt`).
+- 1-tap `Share Reality Card` PNG export and native share chooser in the Android app (`ShareCardHelper.kt`).
+- Fastlane store metadata (`fastlane/metadata/android/en-US/`) and disabled `dependenciesInfo` for clean F-Droid / IzzyOnDroid builds.
+- Exit-only CLI diagnostics (`--version`, `-V`, `--check`) on `main.py` (`#37`, `@ketpatil77`).
+- Expanded default desktop and Android app categorization rules (`#38`, `@dantebo3010`).
+- Keyboard shortcuts in the desktop dashboard (`ArrowLeft`, `ArrowRight`, `R`, `T`, plus editable-field/modal guards) (`#51`, `@Rewaskc02-lang`).
+- Optional `device_id` query filter, sanitized CSV filename suffixes, and inverted date-range (`400`) validation on `GET /api/export` (`#54`, `@moaedsamer`).
+- Automated test coverage for packaged runtime paths and LAN detection (`#45`, `@Rewaskc02-lang`).
+- GitHub repository community standards: PR verification/AI disclosure template (`#42`) and `Star on GitHub` showcase updates.
+
+### Fixed
+- UTF-8 BOM (`utf-8-sig`) and spreadsheet formula-injection sanitization on CSV exports (`#50`, `@Aryanxp1`).
+- Consistent half-minute rounding between the desktop Reality Hub and Android (`#41`, `@srinath-712`).
+- Excluded sessions ending exactly at midnight start of a requested export range (`#40`, `@srinath-712`).
+- Improved contrast on the Android Wi-Fi auto-sync toggle switch (`808a9c2`).
+- Added OpenGraph `og:image` social preview metadata to `website/index.html` (`#46`).
+
+---
+
+## v0.9.5-beta (2026-12-24)
+
+- Portable Windows `--onedir` bundle (`OmniScreen.exe` with PE version metadata + `--noupx`) and signed Android APK (`versionCode = 4`), verified with public SHA-256 checksums and Microsoft WDSI submission (`3ad13939`).
+- Strict `GetLastInputInfo` mouse/keyboard idle enforcement (`180s` default) and monotonic tick-gap sleep clamping across Windows tracking.
+- Interactive Obsidian dark showcase website (`getomniscreen.vercel.app`) with live overlap simulator.
+- Smart TV SSDP multicast presence discovery and test coverage (`#20`, `#22`, `@charanreddy0006`).
+- Unified cross-device app leaderboard (`GET /api/apps`), local app category overrides (`#16`), 24-hour overlap timeline swimlanes (`#12`), persistent settings & daily exposure goals (`#13`, `@pavan-charan`), and 7-day history trend navigation (`#10`).
+
+---
+
+## v0.9-beta (2026-11-19)
+
+- Initial public beta of the local-first Windows Reality Hub (FastAPI + SQLite WAL + pystray) and native Android companion app (`UsageEvents` + 4x2 home screen widget + LAN UDP/TCP auto-discovery).
+- Early community bug fixes and polish (`#1`, `@RishabhIIITD`).
