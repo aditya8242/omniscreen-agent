@@ -50,6 +50,20 @@ def test_api_dashboard_and_qr(client):
     assert "omniscreen://pair?host=" in res_pair.text
     assert "&name=" in res_pair.text
 
+def test_dashboard_keyboard_shortcuts_markup(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    html = response.text
+    for shortcut in (
+        "Previous day (Left Arrow)", "Next day (Right Arrow)",
+        "Refresh metrics (R)", "Jump to today (T)",
+    ):
+        assert f'title="{shortcut}"' in html
+    assert 'document.addEventListener("keydown"' in html
+    assert 'e.target?.closest?.("input, textarea, select")' in html
+    assert 'document.querySelectorAll(".modal-overlay")' in html
+
+
 def test_api_sync_and_reality(client):
     # Sync PC session
     pc_payload = {
