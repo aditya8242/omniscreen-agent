@@ -26,6 +26,7 @@ def test_api_status(client):
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "live"
+    assert data["version"] == app.version
     assert "devices_connected" in data
     assert "lan_ip" in data
 

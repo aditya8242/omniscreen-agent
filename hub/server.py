@@ -385,6 +385,7 @@ def get_status():
     return {
         "status": "live",
         "system": "OmniScreen Reality Hub",
+        "version": app.version,
         "pc_name": get_pc_display_name(),
         "timestamp": time.time(),
         "lan_ip": lan_ip,
