@@ -1,0 +1,4 @@
+- Added automatic background Wi-Fi sync (~15m) backed by JobScheduler with a high-contrast UI toggle
+- Added 1-tap Share Reality Card PNG image generation and native Android share sheet
+- Added Digital Wellbeing-style Sunday Weekly Report delta notifications and in-app summary
+- Disabled Google dependency info signing block for clean reproducible / IzzyOnDroid builds

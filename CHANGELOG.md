@@ -2,7 +2,7 @@
 
 All notable changes to OmniScreen are documented in this file.
 
-## Unreleased (master -> v0.9.6-beta)
+## v0.9.6-beta (2026-12-28)
 
 ### Added
 - Digital Wellbeing-style Sunday Weekly Report summaries, desktop dashboard card, Sunday tray alerts, and Android weekly delta notifications (`#43`).

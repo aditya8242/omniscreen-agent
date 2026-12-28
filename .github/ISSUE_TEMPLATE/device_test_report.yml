@@ -18,8 +18,8 @@ body:
     id: version
     attributes:
       label: OmniScreen Version
-      placeholder: "v0.9.5-beta"
-      value: "v0.9.5-beta"
+      placeholder: "v0.9.6-beta"
+      value: "v0.9.6-beta"
   - type: checkboxes
     id: checks
     attributes:
