@@ -217,6 +217,45 @@ def test_api_export_csv_and_json(client):
     client.post("/api/categories/override", json={"app_name": "Chrome", "category": "Auto"})
 
 
+def test_api_export_category_filter(client):
+    base_ts = 1732000000.0
+    assert client.post("/api/sync", json={
+        "device_id": "work",
+        "device_name": "=Work",
+        "device_type": "pc",
+        "sessions": [
+            {"start_ts": base_ts, "end_ts": base_ts + 60, "app_name": "PyCharm"},
+            {"start_ts": base_ts + 60, "end_ts": base_ts + 120, "app_name": "Chrome"},
+        ],
+    }).status_code == 200
+    assert client.post("/api/categories/override", json={
+        "app_name": "Chrome", "category": "Leisure",
+    }).status_code == 200
+
+    result = client.get("/api/export", params={"format": "csv", "category": " FoCuS ", "device_id": "work"})
+    assert result.status_code == 200
+    assert result.headers["content-disposition"] == 'attachment; filename="omniscreen_sessions_all_to_all_work_focus.csv"'
+    assert result.content.startswith(b"\xef\xbb\xbf")
+    rows = list(csv.DictReader(io.StringIO(result.content.decode("utf-8-sig"))))
+    assert [(row["app_name"], row["app_category"]) for row in rows] == [("PyCharm", "Focus")]
+    assert rows[0]["device_name"] == "'=Work"
+
+    result = client.get("/api/export?format=json&category=lEiSuRe")
+    assert result.status_code == 200
+    data = result.json()
+    assert data["category"] == "Leisure"
+    assert data["count"] == 1
+    assert [(s["app_name"], s["app_category"]) for s in data["sessions"]] == [("Chrome", "Leisure")]
+    assert data["sessions"][0]["device_name"] == "=Work"
+
+
+@pytest.mark.parametrize("fmt,category", [("csv", "unknown"), ("json", " ")])
+def test_api_export_invalid_category(client, fmt, category):
+    response = client.get("/api/export", params={"format": fmt, "category": category})
+    assert response.status_code == 400
+    assert "Invalid category" in response.json()["detail"]
+
+
 def test_api_export_device_id_filter_and_date_validation(client):
     from datetime import datetime
 

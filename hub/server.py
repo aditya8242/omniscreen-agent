@@ -737,14 +737,22 @@ def export_sessions(
     start_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     end_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     device_id: Optional[str] = Query(None, min_length=1, max_length=128),
+    category: Optional[str] = Query(None),
 ):
     """
     Export raw screen time session records as CSV or JSON.
-    Allows filtering by an optional [start_date, end_date] window and optional device_id.
+    Allows filtering by date range, device ID and resolved app category.
     """
     try:
         if start_date and end_date and start_date > end_date:
             raise HTTPException(status_code=400, detail="start_date cannot be after end_date")
+
+        if category is not None:
+            category = category.strip().capitalize()
+            if category not in VALID_CATEGORIES:
+                raise HTTPException(
+                    status_code=400, detail=f"Invalid category. Choose from {', '.join(VALID_CATEGORIES)}."
+                )
 
         clean_device_id = device_id.strip() if device_id else None
         clean_device_id = clean_device_id or None
@@ -755,6 +763,14 @@ def export_sessions(
             device_id=clean_device_id,
         )
         overrides = get_app_category_overrides()
+
+        def matching_sessions():
+            for session in sessions:
+                name = _clean_app_display_name(session["app_name"], session["device_type"])
+                resolved = classify_app(name, session["device_type"], overrides)
+                if category is None or resolved == category:
+                    yield session, resolved
+
         fmt = format.lower()
 
         if fmt == "csv":
@@ -770,12 +786,10 @@ def export_sessions(
                 "duration_seconds",
                 "app_category",
             ])
-            for s in sessions:
+            for s, app_category in matching_sessions():
                 start_iso = datetime.fromtimestamp(s["start_ts"]).isoformat()
                 end_iso = datetime.fromtimestamp(s["end_ts"]).isoformat()
                 duration = round(s["end_ts"] - s["start_ts"], 2)
-                cleaned_name = _clean_app_display_name(s["app_name"], s["device_type"])
-                app_category = classify_app(cleaned_name, s["device_type"], overrides)
                 writer.writerow([
                     _sanitize_csv_cell(s["device_id"]),
                     _sanitize_csv_cell(s["device_name"]),
@@ -788,7 +802,8 @@ def export_sessions(
                 ])
 
             device_suffix = f"_{_sanitize_filename_segment(clean_device_id)}" if clean_device_id else ""
-            filename = f"omniscreen_sessions_{start_date or 'all'}_to_{end_date or 'all'}{device_suffix}.csv"
+            category_suffix = f"_{_sanitize_filename_segment(category.lower())}" if category else ""
+            filename = f"omniscreen_sessions_{start_date or 'all'}_to_{end_date or 'all'}{device_suffix}{category_suffix}.csv"
             return Response(
                 content=output.getvalue().encode("utf-8-sig"),
                 media_type="text/csv; charset=utf-8",
@@ -797,12 +812,10 @@ def export_sessions(
 
         elif fmt == "json":
             export_data = []
-            for s in sessions:
+            for s, app_category in matching_sessions():
                 start_iso = datetime.fromtimestamp(s["start_ts"]).isoformat()
                 end_iso = datetime.fromtimestamp(s["end_ts"]).isoformat()
                 duration = round(s["end_ts"] - s["start_ts"], 2)
-                cleaned_name = _clean_app_display_name(s["app_name"], s["device_type"])
-                app_category = classify_app(cleaned_name, s["device_type"], overrides)
                 export_data.append({
                     "id": s["id"],
                     "device_id": s["device_id"],
@@ -825,6 +838,8 @@ def export_sessions(
             }
             if clean_device_id:
                 payload["device_id"] = clean_device_id
+            if category is not None:
+                payload["category"] = category
             return payload
         else:
             raise HTTPException(status_code=400, detail="Invalid export format. Supported formats: csv, json")
