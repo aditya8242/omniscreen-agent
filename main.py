@@ -23,7 +23,7 @@ from hub.database import init_db, get_settings
 from hub.network import get_active_lan_ip
 from hub.server import app, set_tv_sensor, set_lan_ip, set_shutdown_callback, set_settings_callback
 from hub.discovery import UDPDiscoveryResponder
-from hub.tray import OmniScreenTray, ensure_default_autostart_once
+from hub.tray import OmniScreenTray, ensure_default_autostart_once, set_autostart
 from agents.win32_agent import Win32ScreenAgent
 from agents.linux_agent import LinuxScreenAgent
 from agents.macos_agent import MacOSScreenAgent
@@ -176,6 +176,34 @@ def launch_apple_desktop_window(url: str):
     return None
 
 
+def cleanup_local_installation(port: int = 8765, purge_data: bool = False) -> dict:
+    """Stop any running Hub, remove Windows startup entry, and optionally remove local data."""
+    stopped_hub = False
+    if is_port_in_use(port):
+        try:
+            requests.post(f"http://127.0.0.1:{port}/api/shutdown", timeout=1.5)
+            deadline = time.time() + 2.5
+            while time.time() < deadline and is_port_in_use(port):
+                time.sleep(0.15)
+            stopped_hub = not is_port_in_use(port)
+        except Exception:
+            stopped_hub = False
+
+    autostart_cleared = set_autostart(False)
+    data_dir = get_user_data_dir()
+    purged_data = False
+    if purge_data and data_dir.exists():
+        shutil.rmtree(str(data_dir), ignore_errors=True)
+        purged_data = not data_dir.exists()
+
+    return {
+        "stopped_hub": stopped_hub,
+        "autostart_cleared": autostart_cleared,
+        "purged_data": purged_data,
+        "data_dir": str(data_dir),
+    }
+
+
 def main():
     port = 8765
     if "--version" in sys.argv or "-V" in sys.argv:
@@ -186,6 +214,16 @@ def main():
         _safe_print(f"Data directory: {get_user_data_dir()}")
         status = "in use" if is_port_in_use(port) else "free"
         _safe_print(f"Port {port}: {status}")
+        return
+    if "--uninstall" in sys.argv:
+        purge = "--purge-data" in sys.argv
+        summary = cleanup_local_installation(port=port, purge_data=purge)
+        _safe_print(f"Autostart cleared: {summary['autostart_cleared']}")
+        _safe_print(f"Running Hub stopped: {summary['stopped_hub']}")
+        if purge:
+            _safe_print(f"Local data purged ({summary['data_dir']}): {summary['purged_data']}")
+        else:
+            _safe_print(f"Local data preserved at: {summary['data_dir']} (pass --purge-data to remove)")
         return
 
     local_url = f"http://127.0.0.1:{port}"

@@ -128,9 +128,14 @@ scoop install omniscreen
 ## Quick Setup (2 Minutes)
 
 ### 1. Windows Setup
-1. Extract `OmniScreen-Windows-Beta.zip` keeping the folder structure intact (`OmniScreen\OmniScreen.exe` alongside `_internal\`), then double-click `OmniScreen\OmniScreen.exe`.
-2. On first launch, Windows SmartScreen may show an unknown publisher prompt (unsigned open-source beta; Microsoft Defender Antivirus undetected, WDSI `3ad13939` submitted). Click **More info &rarr; Run anyway**.
-3. OmniScreen opens the Reality Hub dashboard and docks quietly into your Windows System Tray (next to your taskbar clock).
+1. **Via Scoop:** `scoop bucket add omniscreen https://github.com/aditya8242/scoop-omniscreen && scoop install omniscreen`
+2. **Or Portable ZIP:** Extract `OmniScreen-Windows-Beta.zip` keeping the folder structure intact (`OmniScreen\OmniScreen.exe` alongside `_internal\`), then double-click `OmniScreen\OmniScreen.exe`.
+3. On first launch, Windows SmartScreen may show an unknown publisher prompt (unsigned open-source beta; WDSI `2ffb0cbe` pending for `v0.9.6-beta`). Click **More info &rarr; Run anyway**.
+4. OmniScreen opens the Reality Hub dashboard and docks quietly into your Windows System Tray (next to your taskbar clock).
+
+#### Clean Removal (Windows)
+- **Scoop install:** Run `scoop uninstall omniscreen` (automatically stops running processes and clears the Windows startup registry entry; add `--purge` to delete persisted data).
+- **Portable / Source:** Run `OmniScreen.exe --uninstall` (or `python main.py --uninstall`, add `--purge-data` to wipe `%LOCALAPPDATA%\OmniScreen`), or run [`uninstall.bat`](uninstall.bat), then delete the extracted folder.
 
 ### 2. Android Setup
 1. Download and install `OmniScreenAgent-release.apk` on your phone (allow **Install unknown apps**).
