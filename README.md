@@ -1,7 +1,7 @@
 # OmniScreen
 
 <p align="center">
-  <strong>Local-first cross-device screen time intelligence for Windows and Android.</strong><br>
+  <strong>Local-first cross-device screen time intelligence for Windows, macOS, Linux, and Android.</strong><br>
   Exact timestamp interval union mathematics. Zero cloud telemetry. 100% open source.
 </p>
 
@@ -20,7 +20,7 @@
   &nbsp;&middot;&nbsp;
   <a href="https://github.com/aditya8242/omniscreen-agent/issues/2"><strong>Become a Beta Tester</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/aditya8242/omniscreen-agent/issues/36"><strong>Build Linux/macOS Agents</strong></a>
+  <a href="https://github.com/aditya8242/omniscreen-agent/issues"><strong>Open Issues</strong></a>
 </p>
 
 <p align="center">
@@ -225,8 +225,8 @@ Every binary distributed in releases is cryptographically hashed and scanned acr
 - [x] Sunday Weekly Report delta notifications across PC Tray and Android (#43)
 - [x] Background Wi-Fi auto-sync (`JobScheduler`) for hands-free Android pairing
 - [ ] **OmniLock:** Open-source cross-device synchronized focus enforcement protocol
-- [ ] Native macOS (Quartz/CoreGraphics) foreground agent ([#36](https://github.com/aditya8242/omniscreen-agent/issues/36))
-- [ ] Native Linux (X11/Wayland) foreground agent ([#36](https://github.com/aditya8242/omniscreen-agent/issues/36))
+- [x] Native macOS foreground agent (`AppKit` / `osascript` + `ioreg` idle/lock) ([#36](https://github.com/aditya8242/omniscreen-agent/issues/36))
+- [x] Native Linux foreground agent (X11 `xdotool`/`xprop` & Wayland `swaymsg`/`hyprctl`/`gdbus`) ([#36](https://github.com/aditya8242/omniscreen-agent/issues/36))
 - [ ] IzzyOnDroid / F-Droid repository distribution for Android
 
 ---
@@ -234,8 +234,8 @@ Every binary distributed in releases is cryptographically hashed and scanned acr
 ## Contributing & Testing
 
 OmniScreen grows directly through community testers and contributors:
-- **Multi-Device Testers:** Share setup logs, Windows/Android device feedback, or edge-case bug reports in [Issue #2 (Looking for Testers)](https://github.com/aditya8242/omniscreen-agent/issues/2).
-- **Cross-Platform Builders:** Help bring native foreground tracking to macOS and Linux in [Issue #36](https://github.com/aditya8242/omniscreen-agent/issues/36).
+- **Multi-Device Testers:** Share setup logs or Windows/macOS/Linux/Android feedback in [Issue #2 (Looking for Testers)](https://github.com/aditya8242/omniscreen-agent/issues/2).
+- **Starter Issues:** Pick up an open [`good first issue`](https://github.com/aditya8242/omniscreen-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or Android Quick Settings tile work ([#47](https://github.com/aditya8242/omniscreen-agent/issues/47)).
 - **Developers:** See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local Python + Kotlin setup, `pytest tests/`, and pull request guidelines.
 
 If OmniScreen gave you a clearer view of your real screen time, consider **starring the repository** so more users and open-source contributors can discover it.

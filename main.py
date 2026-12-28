@@ -8,6 +8,8 @@ from logging.handlers import RotatingFileHandler
 import threading
 import subprocess
 from pathlib import Path
+import shutil
+import webbrowser
 import requests
 import uvicorn
 
@@ -23,7 +25,27 @@ from hub.server import app, set_tv_sensor, set_lan_ip, set_shutdown_callback, se
 from hub.discovery import UDPDiscoveryResponder
 from hub.tray import OmniScreenTray, ensure_default_autostart_once
 from agents.win32_agent import Win32ScreenAgent
+from agents.linux_agent import LinuxScreenAgent
+from agents.macos_agent import MacOSScreenAgent
 from agents.tv_sensor import SmartTVSensor
+
+
+def create_desktop_agent(hub_url: str, idle_threshold_seconds: float):
+    """Select the native foreground screen sensor for the current desktop OS."""
+    if sys.platform == "win32":
+        return Win32ScreenAgent(
+            hub_url=hub_url,
+            idle_threshold_seconds=idle_threshold_seconds,
+        )
+    if sys.platform == "darwin":
+        return MacOSScreenAgent(
+            hub_url=hub_url,
+            idle_threshold_seconds=idle_threshold_seconds,
+        )
+    return LinuxScreenAgent(
+        hub_url=hub_url,
+        idle_threshold_seconds=idle_threshold_seconds,
+    )
 
 
 def _configure_logging():
@@ -102,12 +124,29 @@ def launch_apple_desktop_window(url: str):
     profile_dir = get_user_data_dir() / "app_profile"
     profile_dir.mkdir(parents=True, exist_ok=True)
 
-    browser_candidates = [
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-    ]
+    if sys.platform == "win32":
+        browser_candidates = [
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        ]
+    elif sys.platform == "darwin":
+        browser_candidates = [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ]
+    else:
+        browser_candidates = [
+            p for p in (
+                shutil.which("google-chrome"),
+                shutil.which("chromium"),
+                shutil.which("chromium-browser"),
+                shutil.which("microsoft-edge"),
+            ) if p
+        ]
+
     creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     for exe in browser_candidates:
         if os.path.exists(exe):
@@ -130,6 +169,10 @@ def launch_apple_desktop_window(url: str):
                 return proc
             except Exception as e:
                 logger.debug(f"Failed to launch with {exe}: {e}")
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
     return None
 
 
@@ -208,29 +251,29 @@ def main():
     _safe_print(f"[PAIRING]    QR Handoff:  http://{lan_ip}:{port}/pair")
     _safe_print("--> Running quietly in System Tray. Right-click tray icon to open or quit.\n")
 
-    # 4. Start Engine A: Win32 Desktop Agent (sleep/hibernation/lock-screen resilient)
+    # 4. Start Engine A: Desktop OS Agent (Windows / macOS / Linux)
     initial_settings = get_settings()
     idle_mins = max(1, int(initial_settings.get("idle_timeout_minutes", 3)))
-    win32_agent = Win32ScreenAgent(
+    desktop_agent = create_desktop_agent(
         hub_url=local_url,
         idle_threshold_seconds=float(idle_mins * 60),
     )
     set_settings_callback(
-        lambda s: win32_agent.set_idle_threshold_seconds(
+        lambda s: desktop_agent.set_idle_threshold_seconds(
             max(1, int(s.get("idle_timeout_minutes", 3))) * 60.0
         )
     )
-    win32_agent.start_background()
+    desktop_agent.start_background()
 
     # 5. Start Engine C: Smart TV Network Presence Sensor
     tv_sensor = SmartTVSensor(hub_url=local_url)
     set_tv_sensor(tv_sensor)
     tv_sensor.start_background()
 
-    # Ensure final flush happens even on sudden Windows shutdown/logoff
+    # Ensure final flush happens even on sudden desktop shutdown/logoff
     def _emergency_flush():
         try:
-            win32_agent.flush_now()
+            desktop_agent.flush_now()
             tv_sensor.flush_now()
         except Exception:
             pass
@@ -268,7 +311,7 @@ def main():
     _safe_print("\n[SHUTDOWN] Gracefully stopping OmniScreen services...")
     logger.info("Gracefully stopping OmniScreen services...")
     discovery_responder.stop()
-    win32_agent.stop()
+    desktop_agent.stop()
     tv_sensor.stop()
     server_thread.stop()
     time.sleep(0.4)

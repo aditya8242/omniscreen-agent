@@ -2,6 +2,11 @@
 
 All notable changes to OmniScreen are documented in this file.
 
+## Unreleased
+
+### Added
+- Native Linux (`agents/linux_agent.py`: X11 `xdotool`/`xprop`, Wayland `swaymsg`/`hyprctl`/`gdbus`, idle and lock detection) and macOS (`agents/macos_agent.py`: `AppKit`/`osascript` + `ioreg` idle/lock) foreground agents with shared `BaseDesktopScreenAgent` and automatic OS routing in `main.py` (`#36`).
+
 ## v0.9.6-beta (2026-12-28)
 
 ### Added
