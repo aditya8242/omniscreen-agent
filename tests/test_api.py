@@ -680,6 +680,14 @@ def test_api_categories_override_focus_score_and_ui(client):
     assert "submitCategoryOverride" in dash_html
 
 
+def test_api_apps_rejects_invalid_filters(client):
+    for limit in (0, 201):
+        assert client.get("/api/apps", params={"limit": limit}).status_code == 422
+    response = client.get("/api/apps?category=unknown")
+    assert response.status_code == 400
+    assert "category" in response.json()["detail"].lower()
+
+
 def test_api_apps_leaderboard_and_dashboard_ui(client):
     from hub.database import get_day_boundaries
 
@@ -720,6 +728,13 @@ def test_api_apps_leaderboard_and_dashboard_ui(client):
     assert body["apps"][0]["share_percent"] == 66.7
     assert body["apps"][0]["category"] == "Leisure"
     assert [d["device_name"] for d in body["apps"][0]["devices"]] == ["Phone", "Desktop"]
+
+    top = client.get(f"/api/apps?date={date_str}&limit=1")
+    assert top.status_code == 200
+    assert top.json()["apps"] == body["apps"][:1]
+    focus = client.get(f"/api/apps?date={date_str}&category=focus&limit=1")
+    assert focus.status_code == 200
+    assert focus.json()["apps"] == [dict(body["apps"][1], rank=1)]
 
     # Override reflects in /api/apps
     assert client.post("/api/categories/override", json={"app_name": "YouTube", "category": "Focus"}).status_code == 200

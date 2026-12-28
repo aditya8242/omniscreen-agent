@@ -279,3 +279,25 @@ def test_omnilock_leisure_budget_threshold():
     over_res = compute_reality(sessions, day_start, day_end, "2026-12-28", leisure_alert_minutes=60)
     assert over_res["leisure_alert_minutes"] == 60
     assert over_res["leisure_alert_triggered"] is True
+
+
+def test_app_leaderboard_filters_before_limiting_and_preserves_day_shares():
+    from hub.overlap import compute_app_leaderboard
+
+    sessions = [
+        {"device_id": "pc", "app_name": "YouTube", "start_ts": 0, "end_ts": 600},
+        {"device_id": "pc", "app_name": "Notes", "start_ts": 600, "end_ts": 700},
+        {"device_id": "pc", "app_name": "VS Code", "start_ts": 700, "end_ts": 1000},
+    ]
+    options = {"category_overrides": {"notes": "Focus"}, "category": "fOcUs"}
+    result = compute_app_leaderboard(sessions, 0, 1000, **options)
+    assert [(row["rank"], row["app_name"]) for row in result["apps"]] == [
+        (1, "VS Code"), (2, "Notes")
+    ]
+    limited = compute_app_leaderboard(sessions, 0, 1000, **options, limit=1)
+    assert limited["apps"] == result["apps"][:1]
+    assert limited["app_count"] == 1
+    assert limited["total_seconds"] == 1000
+    assert limited["apps"][0]["share_percent"] == 30.0
+    with pytest.raises(ValueError, match="category"):
+        compute_app_leaderboard([], 0, 1000, category="unknown")

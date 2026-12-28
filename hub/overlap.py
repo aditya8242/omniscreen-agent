@@ -347,8 +347,17 @@ def compute_app_leaderboard(
     date_str: str = "",
     device_id: Optional[str] = None,
     category_overrides: Optional[Dict[str, str]] = None,
+    category: Optional[str] = None,
+    limit: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Aggregate ranked per-app screen time across all devices (or one device_id) for a day."""
+    if category is not None:
+        category = category.strip().capitalize()
+        if category not in VALID_CATEGORIES:
+            raise ValueError(f"Invalid category. Choose from {', '.join(VALID_CATEGORIES)}.")
+    if limit is not None and not 1 <= limit <= 200:
+        raise ValueError("Limit must be between 1 and 200.")
+
     target_device_id = (device_id or "").strip() or None
     seen_devices: Dict[str, Dict[str, str]] = {}
     app_buckets: Dict[str, Dict[str, Any]] = {}
@@ -417,6 +426,12 @@ def compute_app_leaderboard(
         app_buckets.values(),
         key=lambda b: (-b["seconds"], b["app_name"].lower()),
     )
+
+    # Keep shares relative to the full day/device, even for a filtered top N.
+    if category is not None:
+        ranked_rows = [row for row in ranked_rows if row["category"] == category]
+    if limit is not None:
+        ranked_rows = ranked_rows[:limit]
 
     apps: List[Dict[str, Any]] = []
     for idx, bucket in enumerate(ranked_rows, start=1):

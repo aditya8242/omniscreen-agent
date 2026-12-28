@@ -595,10 +595,15 @@ def list_devices():
 def get_apps_leaderboard(
     date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     device_id: Optional[str] = Query(None),
+    category: Optional[str] = Query(None),
+    limit: Optional[int] = Query(None, ge=1, le=200),
 ):
-    """Return cross-device ranked app usage breakdown for a day, optionally filtered by device_id."""
+    """Rank apps by usage, optionally filtering by device and category before limiting results."""
     try:
         day_start_ts, day_end_ts, date_str = get_day_boundaries(date)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid date: {str(e)}")
+    try:
         sessions = get_sessions_for_day(date_str)
         category_overrides = get_app_category_overrides()
         return compute_app_leaderboard(
@@ -608,9 +613,11 @@ def get_apps_leaderboard(
             date_str=date_str,
             device_id=device_id,
             category_overrides=category_overrides,
+            category=category,
+            limit=limit,
         )
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=f"Invalid date: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not compute app leaderboard: {str(e)}")
 
