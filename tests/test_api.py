@@ -433,6 +433,38 @@ def test_api_reality_card_export_components(client):
     assert "OmniScreen-Reality-Card-" in html
 
 
+def test_dashboard_export_filter_ui(client):
+    """Verify dashboard export modal offers date, category, and format filters."""
+    res = client.get("/")
+    assert res.status_code == 200
+    html = res.text
+
+    assert 'id="exportModal"' in html
+    assert 'id="btnExportDownload" class="modal-btn modal-btn-primary" href="/api/export?format=csv"' in html
+    assert "openExportModal('csv')" in html
+    assert "openExportModal('json')" in html
+    assert "function buildExportUrl()" in html
+    assert "function selectExportPill(group, value)" in html
+    assert "closeExportModal();" in html
+
+    for marker in (
+        'data-export-date="all"', 'data-export-date="day"',
+        'data-export-category=""', 'data-export-category="Focus"',
+        'data-export-category="Leisure"', 'data-export-category="Other"',
+        'data-export-format="csv"', 'data-export-format="json"',
+        'params.set("start_date", selectedDate)',
+        'params.set("end_date", selectedDate)',
+        'params.set("category", category)',
+    ):
+        assert marker in html
+
+    assert client.get("/api/export?format=csv").status_code == 200
+    assert client.get("/api/export?format=json").status_code == 200
+    assert client.get(
+        "/api/export?format=json&start_date=2026-12-28&end_date=2026-12-28&category=Focus"
+    ).json()["count"] == 0
+
+
 def test_api_history_and_date_navigation_components(client):
     """Verify multi-day /api/history aggregation, delta calculation, validation, and UI widgets."""
     from datetime import datetime, timedelta

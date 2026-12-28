@@ -1102,6 +1102,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
     .modal-btn {
       flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
       border: 1px solid transparent;
       border-radius: 12px;
       padding: 12px;
@@ -1235,6 +1239,27 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }
     .modal-btn-secondary:hover {
       background: #3A3A44;
+    }
+
+    .export-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .export-modal-box {
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    @media (max-width: 380px) {
+      .export-modal-box {
+        padding: 20px 16px 16px;
+      }
+      .export-modal-box .modal-btn {
+        font-size: 13px;
+        padding: 11px 8px;
+      }
     }
 
     /* Footer */
@@ -1799,7 +1824,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <div class="section-title">Connected Devices</div>
       <div class="section-actions">
         <a class="text-action-link" onclick="openRealityCardModal()" title="Export shareable Daily Reality Card">Reality Card</a>
-        <a class="text-action-link" href="/api/export?format=csv" download title="Export all session history as CSV">Export CSV</a>
+        <a class="text-action-link" onclick="openExportModal('csv')" title="Filter and export session history as CSV">Export CSV</a>
         <a class="text-action-link" onclick="openPairingModal()">+ Pair Mobile</a>
       </div>
     </div>
@@ -1851,7 +1876,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <div class="footer-note">
       OmniScreen Reality Hub &bull; Local Wi-Fi Network &bull; Zero External Telemetry<br>
       <span style="display: inline-block; margin-top: 5px; opacity: 0.85;">
-        Export: <a href="javascript:void(0)" onclick="openRealityCardModal()" style="color: var(--blue); text-decoration: none; font-weight: 600;">Reality Card</a> &bull; <a href="/api/export?format=csv" download style="color: var(--blue); text-decoration: none; font-weight: 600;">CSV</a> &bull; <a href="/api/export?format=json" download style="color: var(--blue); text-decoration: none; font-weight: 600;">JSON</a>
+        Export: <a href="javascript:void(0)" onclick="openRealityCardModal()" style="color: var(--blue); text-decoration: none; font-weight: 600;">Reality Card</a> &bull; <a href="javascript:void(0)" onclick="openExportModal('csv')" style="color: var(--blue); text-decoration: none; font-weight: 600;">CSV</a> &bull; <a href="javascript:void(0)" onclick="openExportModal('json')" style="color: var(--blue); text-decoration: none; font-weight: 600;">JSON</a>
       </span>
     </div>
 
@@ -1937,6 +1962,45 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <button class="modal-btn modal-btn-cancel" onclick="closeRealityCardModal()">Close</button>
         <button class="modal-btn modal-btn-secondary" id="btnCopyCard" onclick="copyRealityCardImage()">Copy Image</button>
         <button class="modal-btn modal-btn-primary" id="btnDownloadCard" onclick="downloadRealityCardImage()">Download PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="exportModal" class="modal-overlay" onclick="handleBackdropClick(event, closeExportModal)">
+    <div class="modal-box export-modal-box">
+      <div class="modal-title">Export Session History</div>
+      <div class="modal-desc">
+        Choose a date scope, category, and format for your local session data.
+      </div>
+      <div class="export-group">
+        <div class="settings-field-label">
+          <span>Date Scope</span>
+          <span id="exportDateHint" class="settings-field-hint">All history</span>
+        </div>
+        <div class="leaderboard-device-pills" id="exportDateScope" role="group" aria-label="Export date scope">
+          <button type="button" class="leaderboard-dev-pill active" data-export-date="all" onclick="selectExportPill('date', 'all')">All History</button>
+          <button type="button" class="leaderboard-dev-pill" data-export-date="day" onclick="selectExportPill('date', 'day')">Selected Day</button>
+        </div>
+      </div>
+      <div class="export-group">
+        <div class="settings-field-label"><span>Category</span></div>
+        <div class="leaderboard-device-pills" id="exportCategory" role="group" aria-label="Export category">
+          <button type="button" class="leaderboard-dev-pill active" data-export-category="" onclick="selectExportPill('category', '')">All</button>
+          <button type="button" class="leaderboard-dev-pill" data-export-category="Focus" onclick="selectExportPill('category', 'Focus')">Focus</button>
+          <button type="button" class="leaderboard-dev-pill" data-export-category="Leisure" onclick="selectExportPill('category', 'Leisure')">Leisure</button>
+          <button type="button" class="leaderboard-dev-pill" data-export-category="Other" onclick="selectExportPill('category', 'Other')">Other</button>
+        </div>
+      </div>
+      <div class="export-group">
+        <div class="settings-field-label"><span>Format</span></div>
+        <div class="leaderboard-device-pills" id="exportFormat" role="group" aria-label="Export format">
+          <button type="button" class="leaderboard-dev-pill active" data-export-format="csv" onclick="selectExportPill('format', 'csv')">CSV</button>
+          <button type="button" class="leaderboard-dev-pill" data-export-format="json" onclick="selectExportPill('format', 'json')">JSON</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-cancel" onclick="closeExportModal()">Cancel</button>
+        <a id="btnExportDownload" class="modal-btn modal-btn-primary" href="/api/export?format=csv" download title="Download selected export">Download CSV</a>
       </div>
     </div>
   </div>
@@ -2082,6 +2146,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         picker.max = today;
         picker.value = selectedDate;
       }
+      updateExportModalUI();
     }
 
     function shiftSelectedDate(deltaDays) {
@@ -2179,6 +2244,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         closePairingModal();
         closeAddTvModal();
         closeRealityCardModal();
+        closeExportModal();
         closeSettingsModal();
         closeCategoryModal();
         return;
@@ -3056,6 +3122,68 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const modal = document.getElementById("realityCardModal");
       if (modal) {
         modal.style.display = "none";
+      }
+    }
+
+    function openExportModal(format = "csv") {
+      const modal = document.getElementById("exportModal");
+      if (!modal) return;
+      const fmt = format === "json" ? "json" : "csv";
+      document.querySelectorAll("#exportFormat .leaderboard-dev-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.exportFormat === fmt);
+      });
+      updateExportModalUI();
+      modal.style.display = "flex";
+    }
+
+    function closeExportModal() {
+      const modal = document.getElementById("exportModal");
+      if (modal) {
+        modal.style.display = "none";
+      }
+    }
+
+    function selectExportPill(group, value) {
+      const attr = `data-export-${group}`;
+      document.querySelectorAll(`#exportModal [${attr}]`).forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute(attr) === value);
+      });
+      updateExportModalUI();
+    }
+
+    function buildExportUrl() {
+      const fmtEl = document.querySelector("#exportFormat .leaderboard-dev-pill.active");
+      const scopeEl = document.querySelector("#exportDateScope .leaderboard-dev-pill.active");
+      const catEl = document.querySelector("#exportCategory .leaderboard-dev-pill.active");
+      const fmt = fmtEl ? fmtEl.dataset.exportFormat : "csv";
+      const scope = scopeEl ? scopeEl.dataset.exportDate : "all";
+      const category = catEl ? catEl.dataset.exportCategory : "";
+      const params = new URLSearchParams();
+      params.set("format", fmt);
+      if (scope === "day") {
+        params.set("start_date", selectedDate);
+        params.set("end_date", selectedDate);
+      }
+      if (category) params.set("category", category);
+      return `/api/export?${params.toString()}`;
+    }
+
+    function updateExportModalUI() {
+      const scopeEl = document.querySelector("#exportDateScope .leaderboard-dev-pill.active");
+      const catEl = document.querySelector("#exportCategory .leaderboard-dev-pill.active");
+      const fmtEl = document.querySelector("#exportFormat .leaderboard-dev-pill.active");
+      const scope = scopeEl ? scopeEl.dataset.exportDate : "all";
+      const category = catEl ? catEl.dataset.exportCategory : "";
+      const fmt = fmtEl ? fmtEl.dataset.exportFormat : "csv";
+      const hint = document.getElementById("exportDateHint");
+      if (hint) hint.textContent = scope === "day" ? selectedDate : "All history";
+      const link = document.getElementById("btnExportDownload");
+      if (link) {
+        link.href = buildExportUrl();
+        link.textContent = `Download ${fmt.toUpperCase()}`;
+        link.download = fmt === "json"
+          ? `omniscreen_sessions_${scope === "day" ? selectedDate : "all"}${category ? "_" + category.toLowerCase() : ""}.json`
+          : "";
       }
     }
 
