@@ -9,6 +9,7 @@ All notable changes to OmniScreen are documented in this file.
 - Clean uninstallation support across Windows CLI (`main.py --uninstall [--purge-data]`), `uninstall.bat`, and Scoop (`pre_uninstall` / `--purge` hooks).
 - Gentle `OmniLock` daily Leisure Budget alerts (`leisure_alert_minutes` in local SQLite settings, subtle `#leisureBudgetBanner` status indicator in the dashboard, and once-per-day Windows System Tray notification).
 - Optional case-insensitive `category` and `limit` filters on `GET /api/apps` while preserving full-day share denominators (`#60`, `@hdphuc201`).
+- Optional case-insensitive `category` query filter (`Focus`, `Leisure`, `Other`) on `GET /api/export` across CSV and JSON outputs (`#62`, `@hdphuc201`).
 
 ## v0.9.6-beta (2026-12-28)
 
