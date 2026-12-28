@@ -10,13 +10,13 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-30D158.svg" alt="License: GPL-3.0"></a>
   <a href="https://github.com/aditya8242/omniscreen-agent/actions"><img src="https://img.shields.io/github/actions/workflow/status/aditya8242/omniscreen-agent/test_hub.yml?branch=master&label=CI" alt="Build Status"></a>
   <a href="https://getomniscreen.vercel.app"><img src="https://img.shields.io/badge/Demo-getomniscreen.vercel.app-0A84FF" alt="Live Website"></a>
-  <a href="https://www.virustotal.com/gui/file/49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54/detection"><img src="https://img.shields.io/badge/VirusTotal-68%2F70%20EXE%20%7C%200%2F67%20APK-30D158" alt="VirusTotal Verification"></a>
+  <a href="https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt"><img src="https://img.shields.io/badge/SHA--256-checksums.txt-30D158" alt="SHA-256 Checksums"></a>
 </p>
 
 <p align="center">
   <a href="https://getomniscreen.vercel.app"><strong>Try the Interactive Overlap Calculator</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="#downloads-public-beta-v095"><strong>Download Beta</strong></a>
+  <a href="#downloads-public-beta-v096"><strong>Download Beta</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="https://github.com/aditya8242/omniscreen-agent/issues/2"><strong>Become a Beta Tester</strong></a>
   &nbsp;&middot;&nbsp;
@@ -66,17 +66,17 @@ All computed on your local machine. No cloud accounts. No external telemetry. No
 
 ---
 
-## Downloads (Public Beta v0.9.5)
+## Downloads (Public Beta v0.9.6)
 
 Pre-compiled standalone binaries are available directly on the [**Latest GitHub Release**](https://github.com/aditya8242/omniscreen-agent/releases/latest) or on our [**Official Website**](https://getomniscreen.vercel.app):
 
 | Platform | Download Link | Type | Notes |
 | :--- | :--- | :--- | :--- |
-| **Windows 10 / 11** | [**OmniScreen-Windows-Beta.zip**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreen-Windows-Beta.zip) | Portable ZIP (`--onedir`) | Extracts `OmniScreen\OmniScreen.exe` + `_internal/`, System Tray daemon, 3-minute input idle + sleep clamp |
-| **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | Digital Wellbeing parity, Obsidian 4x2 Home Screen Widget |
-| **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests |
+| **Windows 10 / 11** | [**OmniScreen-Windows-Beta.zip**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreen-Windows-Beta.zip) | Portable ZIP (`--onedir`) | Weekly Report + Sunday Tray alert, Focus Score in Tray, CSV BOM/filter safety, keyboard shortcuts, 3m idle + sleep clamp |
+| **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | Background Wi-Fi auto-sync (`JobScheduler`), 1-tap `Share Reality Card`, Sunday Weekly Report, 4x2 Widget |
+| **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests (`1ce147d1...` EXE, `d2c27b04...` APK) |
 
-> **Binary Verification (`v0.9.5-beta`):** `OmniScreen.exe` (`49ae51be...`) is **Microsoft Defender Antivirus undetected** (WDSI submission [`3ad13939-8492-43ef-856c-10beb3c79871`](https://www.microsoft.com/en-us/wdsi/submission/3ad13939-8492-43ef-856c-10beb3c79871)) and verified on [**VirusTotal**](https://www.virustotal.com/gui/file/49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54/detection) (`68 / 70` clean for Windows EXE; [**`0 / 67`**](https://www.virustotal.com/gui/file/98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3/detection) detections for Android APK).
+> **Binary Verification (`v0.9.6-beta`):** Verify downloaded files against [`checksums.txt`](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt), or inspect the [**Windows EXE**](https://www.virustotal.com/gui/file/1ce147d163fbecb5eae6458435c033a4f72857b190901515bd7be5a77ff4d260/detection) and [**Android APK**](https://www.virustotal.com/gui/file/d2c27b04c15bffb2a4cb96138ad2900eb1d2b5e04a728add89fd2b366e158b46/detection) SHA-256 digests on VirusTotal.
 
 ---
 

@@ -1766,7 +1766,7 @@
 
         <div class="beta-pill">
           <span class="pulse-dot"></span>
-          <span>v0.9.5 Beta</span>
+          <span>v0.9.6 Beta</span>
         </div>
 
         <button class="menu-toggle" id="menuToggle" aria-label="Toggle Menu" aria-expanded="false">
@@ -2265,7 +2265,7 @@
         <div class="crypto-header">
           <div class="crypto-title-block">
             <h3 class="crypto-title">Cryptographic Integrity &amp; Verification</h3>
-            <p class="crypto-subtitle">Zero modifications. Verify v0.9.5-beta against official SHA-256 digests and independent antivirus audits.</p>
+            <p class="crypto-subtitle">Zero modifications. Verify v0.9.6-beta against official SHA-256 digests and VirusTotal lookups.</p>
           </div>
           <a class="nav-gh-link" href="downloads/checksums.txt" target="_blank" rel="noopener noreferrer">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -2280,28 +2280,28 @@
         </div>
 
         <div class="vt-row">
-          <a class="vt-badge" href="https://www.virustotal.com/gui/file/98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3/detection" target="_blank" rel="noopener noreferrer">
+          <a class="vt-badge" href="https://www.virustotal.com/gui/file/d2c27b04c15bffb2a4cb96138ad2900eb1d2b5e04a728add89fd2b366e158b46/detection" target="_blank" rel="noopener noreferrer">
             <div>
               <div class="vt-title">Android APK Release</div>
-              <div class="vt-sub">Zero detections across 67 security vendors</div>
+              <div class="vt-sub">Signed v0.9.6-beta APK (SHA-256: d2c27b04...)</div>
             </div>
-            <span class="vt-score green tabular">0 / 67 CLEAN</span>
+            <span class="vt-score green tabular">VERIFY SHA-256</span>
           </a>
 
-          <a class="vt-badge" href="https://www.virustotal.com/gui/file/49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54/detection" target="_blank" rel="noopener noreferrer">
+          <a class="vt-badge" href="https://www.virustotal.com/gui/file/1ce147d163fbecb5eae6458435c033a4f72857b190901515bd7be5a77ff4d260/detection" target="_blank" rel="noopener noreferrer">
             <div>
               <div class="vt-title">Windows Executable</div>
-              <div class="vt-sub">Microsoft Defender, Google, Bitdefender clean</div>
+              <div class="vt-sub">Portable --onedir EXE (SHA-256: 1ce147d1...)</div>
             </div>
-            <span class="vt-score blue tabular">68 / 70 CLEAN</span>
+            <span class="vt-score blue tabular">VERIFY SHA-256</span>
           </a>
 
           <a class="vt-badge" href="https://www.microsoft.com/en-us/wdsi/submission/3ad13939-8492-43ef-856c-10beb3c79871" target="_blank" rel="noopener noreferrer">
             <div>
               <div class="vt-title">Microsoft Security Intelligence</div>
-              <div class="vt-sub">Microsoft Defender Undetected &bull; WDSI ID: 3ad13939</div>
+              <div class="vt-sub">Prior v0.9.5 WDSI cleared &bull; ID: 3ad13939</div>
             </div>
-            <span class="vt-score green tabular">DEFENDER CLEAN</span>
+            <span class="vt-score green tabular">WDSI LOG</span>
           </a>
         </div>
 
@@ -2309,9 +2309,9 @@
           <div class="hash-pod">
             <div class="hash-info">
               <span class="hash-label">OmniScreen-Windows-Beta.zip</span>
-              <span class="hash-value" id="hash-win-zip">3ddf86d6d8bcd60930b60147c8885064f03aa4b6c2be4ff68b55f83b60db7e4c</span>
+              <span class="hash-value" id="hash-win-zip">a224ce3b0bc3b573a2c57f28fcdf0690ca12889c47d1ee0a94fc5dacdbc1f463</span>
             </div>
-            <button class="copy-btn" onclick="copyHash(this, '3ddf86d6d8bcd60930b60147c8885064f03aa4b6c2be4ff68b55f83b60db7e4c')" aria-label="Copy Windows ZIP SHA-256 Hash">
+            <button class="copy-btn" onclick="copyHash(this, 'a224ce3b0bc3b573a2c57f28fcdf0690ca12889c47d1ee0a94fc5dacdbc1f463')" aria-label="Copy Windows ZIP SHA-256 Hash">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span>COPY HASH</span>
             </button>
@@ -2320,9 +2320,9 @@
           <div class="hash-pod">
             <div class="hash-info">
               <span class="hash-label">OmniScreen\OmniScreen.exe (inside ZIP)</span>
-              <span class="hash-value" id="hash-win-exe">49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54</span>
+              <span class="hash-value" id="hash-win-exe">1ce147d163fbecb5eae6458435c033a4f72857b190901515bd7be5a77ff4d260</span>
             </div>
-            <button class="copy-btn" onclick="copyHash(this, '49ae51be3d40911c6c0ccf15fe34bf07e4b47023288f5a8ed143fd3708a30e54')" aria-label="Copy Windows EXE SHA-256 Hash">
+            <button class="copy-btn" onclick="copyHash(this, '1ce147d163fbecb5eae6458435c033a4f72857b190901515bd7be5a77ff4d260')" aria-label="Copy Windows EXE SHA-256 Hash">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span>COPY HASH</span>
             </button>
@@ -2331,9 +2331,9 @@
           <div class="hash-pod">
             <div class="hash-info">
               <span class="hash-label">OmniScreenAgent-release.apk</span>
-              <span class="hash-value" id="hash-apk">98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3</span>
+              <span class="hash-value" id="hash-apk">d2c27b04c15bffb2a4cb96138ad2900eb1d2b5e04a728add89fd2b366e158b46</span>
             </div>
-            <button class="copy-btn" onclick="copyHash(this, '98fef68fda127b7e24f984184a214d41fe0fca9952e89c852836fadd333f5cb3')" aria-label="Copy Android APK SHA-256 Hash">
+            <button class="copy-btn" onclick="copyHash(this, 'd2c27b04c15bffb2a4cb96138ad2900eb1d2b5e04a728add89fd2b366e158b46')" aria-label="Copy Android APK SHA-256 Hash">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span>COPY HASH</span>
             </button>
@@ -2452,7 +2452,7 @@
         <a href="https://github.com/aditya8242/omniscreen-agent" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
       </div>
       <div>
-        OmniScreen Public Beta v0.9.5 &bull; Built independently for uncompromising privacy &bull; Zero Cloud Telemetry &bull; Open Source (GPL-3.0)
+        OmniScreen Public Beta v0.9.6 &bull; Built independently for uncompromising privacy &bull; Zero Cloud Telemetry &bull; Open Source (GPL-3.0)
       </div>
     </div>
   </footer>
