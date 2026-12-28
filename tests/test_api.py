@@ -503,6 +503,7 @@ def test_api_settings_read_update_and_validation(client):
         "daily_goal_minutes": 480,
         "ssi_alert_threshold": 25.0,
         "idle_timeout_minutes": 3,
+        "leisure_alert_minutes": 0,
     }
 
     # 2. Full update persists across subsequent GET
@@ -517,6 +518,7 @@ def test_api_settings_read_update_and_validation(client):
         "daily_goal_minutes": 360,
         "ssi_alert_threshold": 20.0,
         "idle_timeout_minutes": 5,
+        "leisure_alert_minutes": 0,
     }
 
     res_persisted = client.get("/api/settings")
@@ -525,6 +527,7 @@ def test_api_settings_read_update_and_validation(client):
         "daily_goal_minutes": 360,
         "ssi_alert_threshold": 20.0,
         "idle_timeout_minutes": 5,
+        "leisure_alert_minutes": 0,
     }
 
     # 3. Partial update preserves untouched preference keys
@@ -534,6 +537,7 @@ def test_api_settings_read_update_and_validation(client):
         "daily_goal_minutes": 600,
         "ssi_alert_threshold": 20.0,
         "idle_timeout_minutes": 5,
+        "leisure_alert_minutes": 0,
     }
 
     # 4. Boundary values (min/max) accepted
@@ -560,6 +564,7 @@ def test_api_settings_read_update_and_validation(client):
         "daily_goal_minutes": 1440,
         "ssi_alert_threshold": 100.0,
         "idle_timeout_minutes": 60,
+        "leisure_alert_minutes": 0,
     }
 
 
@@ -593,7 +598,7 @@ def test_api_settings_applied_to_reality_and_dashboard(client):
 
     # Default threshold (25.0%) marks 33.3% as High Overlap
     res_default = client.get(f"/api/reality?date={date_str}").json()
-    assert res_default["settings"] == {"daily_goal_minutes": 480, "ssi_alert_threshold": 25.0, "idle_timeout_minutes": 3}
+    assert res_default["settings"] == {"daily_goal_minutes": 480, "ssi_alert_threshold": 25.0, "idle_timeout_minutes": 3, "leisure_alert_minutes": 0}
     assert res_default["ssi_status"] == "High Overlap"
 
     # Raising SSI threshold to 45.0% and setting custom goal propagates to /api/reality & /api/history
@@ -603,7 +608,7 @@ def test_api_settings_applied_to_reality_and_dashboard(client):
     ).status_code == 200
 
     res_updated = client.get(f"/api/reality?date={date_str}").json()
-    assert res_updated["settings"] == {"daily_goal_minutes": 360, "ssi_alert_threshold": 45.0, "idle_timeout_minutes": 3}
+    assert res_updated["settings"] == {"daily_goal_minutes": 360, "ssi_alert_threshold": 45.0, "idle_timeout_minutes": 3, "leisure_alert_minutes": 0}
     assert res_updated["ssi_status"] == "Some Overlap"
 
     hist_days = client.get(f"/api/history?days=1&end_date={date_str}").json()["history"]
@@ -781,5 +786,48 @@ def test_api_weekly_report_and_preferences(client):
     assert 'id="weeklyReportCard"' in dash_html
     assert 'id="inputWeeklyNotifications"' in dash_html
     assert "loadWeeklyReport" in dash_html
+
+
+def test_api_omnilock_leisure_budget_settings_and_reality(client):
+    from datetime import datetime
+
+    base_ts = datetime(2026, 12, 28, 10, 0, 0).timestamp()
+    date_str = datetime.fromtimestamp(base_ts).strftime("%Y-%m-%d")
+
+    sync_res = client.post(
+        "/api/sync",
+        json={
+            "device_id": "omnilock_pc",
+            "device_name": "Workstation",
+            "device_type": "pc",
+            "sessions": [
+                {"start_ts": base_ts, "end_ts": base_ts + 2400.0, "app_name": "YouTube"},
+            ],
+        },
+    )
+    assert sync_res.status_code == 200
+
+    # Invalid negative budget rejected
+    bad_res = client.post("/api/settings", json={"leisure_alert_minutes": -5})
+    assert bad_res.status_code == 422
+
+    # Set 30m leisure budget -> 40m YouTube triggers alert
+    save_res = client.post("/api/settings", json={"leisure_alert_minutes": 30})
+    assert save_res.status_code == 200
+    assert save_res.json()["settings"]["leisure_alert_minutes"] == 30
+
+    reality = client.get(f"/api/reality?date={date_str}").json()
+    assert reality["leisure_alert_minutes"] == 30
+    assert reality["leisure_seconds"] == 2400.0
+    assert reality["leisure_alert_triggered"] is True
+
+    # Reset back to disabled (0)
+    reset_res = client.post("/api/settings", json={"leisure_alert_minutes": 0})
+    assert reset_res.status_code == 200
+    assert client.get(f"/api/reality?date={date_str}").json()["leisure_alert_triggered"] is False
+
+    dash_html = client.get("/").text
+    assert 'id="inputLeisureBudget"' in dash_html
+    assert 'id="leisureBudgetBanner"' in dash_html
 
 

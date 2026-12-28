@@ -229,7 +229,7 @@ Every binary distributed in releases is cryptographically hashed and scanned acr
 - [x] Persistent daily screen exposure goal and local preferences API (#9)
 - [x] Sunday Weekly Report delta notifications across PC Tray and Android (#43)
 - [x] Background Wi-Fi auto-sync (`JobScheduler`) for hands-free Android pairing
-- [ ] **OmniLock:** Open-source cross-device synchronized focus enforcement protocol
+- [x] **OmniLock:** Gentle local leisure-budget thresholds and single-per-day tray notifications
 - [x] Native macOS foreground agent (`AppKit` / `osascript` + `ioreg` idle/lock) ([#36](https://github.com/aditya8242/omniscreen-agent/issues/36))
 - [x] Native Linux foreground agent (X11 `xdotool`/`xprop` & Wayland `swaymsg`/`hyprctl`/`gdbus`) ([#36](https://github.com/aditya8242/omniscreen-agent/issues/36))
 - [ ] IzzyOnDroid / F-Droid repository distribution for Android

@@ -254,3 +254,28 @@ def test_compute_weekly_report_week_over_week_union():
     assert rep["delta_minutes"] == 15
     assert rep["notification_body"] == "You've used your screens 15 minutes more than last week"
     assert [a["app_name"] for a in rep["current_week"]["top_apps"]][:2] == ["VS Code", "Chrome"]
+
+
+def test_omnilock_leisure_budget_threshold():
+    day_start = 1000.0
+    day_end = 10000.0
+    sessions = [
+        {"device_id": "pc", "device_name": "PC", "device_type": "pc", "start_ts": 2000.0, "end_ts": 5600.0, "app_name": "YouTube"},  # 60m Leisure
+        {"device_id": "pc", "device_name": "PC", "device_type": "pc", "start_ts": 6000.0, "end_ts": 7800.0, "app_name": "VS Code"},  # 30m Focus
+    ]
+
+    # Disabled by default (0 minutes)
+    off_res = compute_reality(sessions, day_start, day_end, "2026-12-28", leisure_alert_minutes=0)
+    assert off_res["leisure_seconds"] == 3600.0
+    assert off_res["leisure_formatted"] == "1h 0m"
+    assert off_res["leisure_alert_minutes"] == 0
+    assert off_res["leisure_alert_triggered"] is False
+
+    # Under budget (90m limit vs 60m usage)
+    under_res = compute_reality(sessions, day_start, day_end, "2026-12-28", leisure_alert_minutes=90)
+    assert under_res["leisure_alert_triggered"] is False
+
+    # Reached budget (60m limit vs 60m usage)
+    over_res = compute_reality(sessions, day_start, day_end, "2026-12-28", leisure_alert_minutes=60)
+    assert over_res["leisure_alert_minutes"] == 60
+    assert over_res["leisure_alert_triggered"] is True

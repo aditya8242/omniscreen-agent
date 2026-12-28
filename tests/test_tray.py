@@ -395,3 +395,34 @@ def test_tray_menu_includes_today_and_weekly_status_rows(monkeypatch):
         created_items[1].text(created_items[1])
         == "Weekly: You've used your screens 10m less than last week"
     )
+
+
+def test_tray_omnilock_leisure_budget_notifies_once_per_day():
+    from datetime import datetime
+    tray = OmniScreenTray(on_open_dashboard=lambda: None, on_quit=lambda: None)
+    tray._icon = MagicMock()
+
+    under_stats = {
+        "leisure_alert_minutes": 60,
+        "leisure_alert_triggered": False,
+        "leisure_formatted": "30m",
+    }
+    assert tray.maybe_notify_leisure_budget(under_stats, now=datetime(2026, 12, 28, 12, 0)) is False
+    tray._icon.notify.assert_not_called()
+
+    over_stats = {
+        "leisure_alert_minutes": 60,
+        "leisure_alert_triggered": True,
+        "leisure_formatted": "1h 05m",
+    }
+    assert tray.maybe_notify_leisure_budget(over_stats, now=datetime(2026, 12, 28, 13, 0)) is True
+    assert tray._icon.notify.call_count == 1
+    assert "1h 05m" in tray._icon.notify.call_args[0][0]
+
+    # Duplicate check on same calendar date stays silent
+    assert tray.maybe_notify_leisure_budget(over_stats, now=datetime(2026, 12, 28, 15, 0)) is False
+    assert tray._icon.notify.call_count == 1
+
+    # Next calendar day triggers cleanly again
+    assert tray.maybe_notify_leisure_budget(over_stats, now=datetime(2026, 12, 29, 11, 0)) is True
+    assert tray._icon.notify.call_count == 2

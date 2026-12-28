@@ -183,6 +183,7 @@ class SettingsPayload(BaseModel):
     daily_goal_minutes: Optional[int] = Field(default=None, ge=30, le=1440)
     ssi_alert_threshold: Optional[float] = Field(default=None, ge=0.0, le=100.0)
     idle_timeout_minutes: Optional[int] = Field(default=None, ge=1, le=60)
+    leisure_alert_minutes: Optional[int] = Field(default=None, ge=0, le=1440)
 
     @field_validator("ssi_alert_threshold")
     @classmethod
@@ -451,6 +452,7 @@ def sync_device_sessions(payload: SyncPayload):
                     date_str,
                     ssi_alert_threshold=settings["ssi_alert_threshold"],
                     category_overrides=category_overrides,
+                    leisure_alert_minutes=settings["leisure_alert_minutes"],
                 )
                 reality_snapshot["pc_name"] = get_pc_display_name()
                 reality_snapshot["settings"] = settings
@@ -484,6 +486,7 @@ def get_reality(date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"
             date_str,
             ssi_alert_threshold=settings["ssi_alert_threshold"],
             category_overrides=category_overrides,
+            leisure_alert_minutes=settings["leisure_alert_minutes"],
         )
         reality["lan_ip"] = get_lan_ip()
         reality["local_pc_id"] = f"pc_{(socket.gethostname() or 'pc').lower()}"
@@ -537,6 +540,7 @@ def get_history(
                 d_str,
                 ssi_alert_threshold=settings["ssi_alert_threshold"],
                 category_overrides=category_overrides,
+                leisure_alert_minutes=settings["leisure_alert_minutes"],
             )
             dt_obj = datetime.strptime(d_str, "%Y-%m-%d")
             history.append({

@@ -120,6 +120,7 @@ class OmniScreenTray:
         self._running = False
         self._worker_thread: Optional[threading.Thread] = None
         self._last_weekly_check_ts: float = 0.0
+        self._last_leisure_notified_date: str = ""
 
     def _fetch_stats(self) -> Optional[Dict[str, Any]]:
         try:
@@ -175,6 +176,33 @@ class OmniScreenTray:
             return f"Weekly: {body.strip()}"
         return "Weekly: Calculating..."
 
+    def maybe_notify_leisure_budget(
+        self,
+        stats: Optional[Dict[str, Any]] = None,
+        now: Optional[datetime] = None,
+    ) -> bool:
+        """Fire at most one gentle daily tray alert when the Leisure budget is reached."""
+        s = stats if stats is not None else self._latest_stats
+        if not isinstance(s, dict) or not s.get("leisure_alert_triggered"):
+            return False
+        limit_mins = int(s.get("leisure_alert_minutes") or 0)
+        if limit_mins <= 0:
+            return False
+        if not self._icon or not hasattr(self._icon, "notify"):
+            return False
+        today_key = (now or datetime.now()).strftime("%Y-%m-%d")
+        if today_key == self._last_leisure_notified_date:
+            return False
+        leisure_fmt = str(s.get("leisure_formatted") or "0m")
+        body = f"Leisure screen time reached {leisure_fmt} (daily budget: {limit_mins}m)."
+        try:
+            self._icon.notify(body, title="OmniLock Focus Guard")
+            self._last_leisure_notified_date = today_key
+            return True
+        except Exception as e:
+            logger.debug(f"Could not show leisure budget notification: {e}")
+            return False
+
     def maybe_notify_weekly_report(self, now: Optional[datetime] = None) -> bool:
         """Fire a single Sunday-evening tray notification once per ISO week when enabled."""
         current = now or datetime.now()
@@ -214,6 +242,7 @@ class OmniScreenTray:
                         self._icon.title = self._format_tooltip(stats)
                     except Exception:
                         pass
+                self.maybe_notify_leisure_budget(stats)
             if time.time() - self._last_weekly_check_ts >= 300.0:
                 self._last_weekly_check_ts = time.time()
                 weekly = self._fetch_weekly_report()

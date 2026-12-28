@@ -6,6 +6,8 @@ All notable changes to OmniScreen are documented in this file.
 
 ### Added
 - Native Linux (`agents/linux_agent.py`: X11 `xdotool`/`xprop`, Wayland `swaymsg`/`hyprctl`/`gdbus`, idle and lock detection) and macOS (`agents/macos_agent.py`: `AppKit`/`osascript` + `ioreg` idle/lock) foreground agents with shared `BaseDesktopScreenAgent` and automatic OS routing in `main.py` (`#36`).
+- Clean uninstallation support across Windows CLI (`main.py --uninstall [--purge-data]`), `uninstall.bat`, and Scoop (`pre_uninstall` / `--purge` hooks).
+- Gentle `OmniLock` daily Leisure Budget alerts (`leisure_alert_minutes` in local SQLite settings, subtle `#leisureBudgetBanner` status indicator in the dashboard, and once-per-day Windows System Tray notification).
 
 ## v0.9.6-beta (2026-12-28)
 

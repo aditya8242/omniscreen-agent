@@ -13,6 +13,7 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     "daily_goal_minutes": 480,
     "ssi_alert_threshold": 25.0,
     "idle_timeout_minutes": 3,
+    "leisure_alert_minutes": 0,
 }
 
 def get_db_path(custom_path: Optional[str] = None) -> Path:

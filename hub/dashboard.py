@@ -1752,6 +1752,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <div class="ssi-label">Focus Score</div>
         <div id="focusScoreBadge" class="ssi-badge" style="background: rgba(48, 209, 88, 0.15); color: var(--green);">0.0% Focus</div>
       </div>
+      <div id="leisureBudgetBanner" style="display: none; margin: 8px 0 6px; padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 600;"></div>
       <div class="focus-bar-track" id="focusBar"></div>
       <div class="focus-grid" id="focusCategoriesGrid">
         <div style="grid-column: 1 / -1; color: var(--text-muted); font-size: 12px;">
@@ -1969,6 +1970,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <button type="button" class="leaderboard-dev-pill" data-idle-mins="15" onclick="selectIdlePreset(15)">15m</button>
       </div>
       <input type="number" id="inputIdleTimeout" class="modal-input" min="1" max="60" step="1" value="3" oninput="syncIdlePresetHighlight()" onkeydown="if(event.key==='Enter') saveSettingsModal()">
+      <div class="settings-field-label">
+        <span>Leisure Budget Alert (minutes, 0 = off)</span>
+        <span class="settings-field-hint">Gentle focus guard</span>
+      </div>
+      <input type="number" id="inputLeisureBudget" class="modal-input" min="0" max="1440" step="15" value="0" onkeydown="if(event.key==='Enter') saveSettingsModal()">
       <label class="settings-toggle-row" for="inputWeeklyNotifications">
         <span>Sunday Weekly Report Notification</span>
         <input type="checkbox" id="inputWeeklyNotifications" checked>
@@ -2032,7 +2038,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     let selectedLeaderboardDeviceId = "";
     let leaderboardSearchQuery = "";
     let leaderboardExpanded = false;
-    let currentSettings = { daily_goal_minutes: 480, ssi_alert_threshold: 25.0, idle_timeout_minutes: 3 };
+    let currentSettings = { daily_goal_minutes: 480, ssi_alert_threshold: 25.0, idle_timeout_minutes: 3, leisure_alert_minutes: 0 };
     let weeklyNotificationsEnabled = true;
     let toastTimer = null;
 
@@ -2387,6 +2393,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           daily_goal_minutes: Number(data.settings.daily_goal_minutes) || 480,
           ssi_alert_threshold: data.settings.ssi_alert_threshold !== undefined ? Number(data.settings.ssi_alert_threshold) : 25.0,
           idle_timeout_minutes: Number(data.settings.idle_timeout_minutes) || 3,
+          leisure_alert_minutes: Number(data.settings.leisure_alert_minutes) || 0,
         };
       }
       const goalMinutes = currentSettings.daily_goal_minutes || 480;
@@ -2566,6 +2573,28 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       badge.innerText = `${score.toFixed(1)}% Focus`;
       badge.style.color = badgeColor;
       badge.style.background = `${badgeColor}22`;
+
+      const leisureBanner = document.getElementById("leisureBudgetBanner");
+      if (leisureBanner) {
+        const limitMins = Number(data.leisure_alert_minutes || currentSettings.leisure_alert_minutes || 0);
+        if (limitMins > 0) {
+          const leisureFmt = data.leisure_formatted || "0m";
+          const limitFmt = formatGoalMinutes(limitMins);
+          const triggered = Boolean(data.leisure_alert_triggered);
+          leisureBanner.style.display = "block";
+          if (triggered) {
+            leisureBanner.innerText = `Leisure budget reached: ${leisureFmt} / ${limitFmt} daily limit`;
+            leisureBanner.style.color = "#FF9F0A";
+            leisureBanner.style.background = "rgba(255, 159, 10, 0.14)";
+          } else {
+            leisureBanner.innerText = `Leisure budget: ${leisureFmt} / ${limitFmt}`;
+            leisureBanner.style.color = "#8E8E93";
+            leisureBanner.style.background = "rgba(255, 255, 255, 0.05)";
+          }
+        } else {
+          leisureBanner.style.display = "none";
+        }
+      }
 
       if (totalSec <= 0) {
         bar.innerHTML = `<div class="focus-bar-seg" style="width: 100%; background: rgba(255,255,255,0.08);"></div>`;
@@ -3067,12 +3096,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const goalInput = document.getElementById("inputDailyGoal");
       const ssiInput = document.getElementById("inputSsiThreshold");
       const idleInput = document.getElementById("inputIdleTimeout");
+      const leisureInput = document.getElementById("inputLeisureBudget");
       const weeklyToggle = document.getElementById("inputWeeklyNotifications");
       if (!modal) return;
 
       if (goalInput) goalInput.value = currentSettings.daily_goal_minutes;
       if (ssiInput) ssiInput.value = currentSettings.ssi_alert_threshold;
       if (idleInput) idleInput.value = currentSettings.idle_timeout_minutes || 3;
+      if (leisureInput) leisureInput.value = Number(currentSettings.leisure_alert_minutes) || 0;
       if (weeklyToggle) weeklyToggle.checked = Boolean(weeklyNotificationsEnabled);
       syncIdlePresetHighlight();
       updateGoalPreview();
@@ -3089,10 +3120,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             daily_goal_minutes: Number(data.daily_goal_minutes) || 480,
             ssi_alert_threshold: data.ssi_alert_threshold !== undefined ? Number(data.ssi_alert_threshold) : 25.0,
             idle_timeout_minutes: Number(data.idle_timeout_minutes) || 3,
+            leisure_alert_minutes: Number(data.leisure_alert_minutes) || 0,
           };
           if (goalInput) goalInput.value = currentSettings.daily_goal_minutes;
           if (ssiInput) ssiInput.value = currentSettings.ssi_alert_threshold;
           if (idleInput) idleInput.value = currentSettings.idle_timeout_minutes;
+          if (leisureInput) leisureInput.value = currentSettings.leisure_alert_minutes;
           syncIdlePresetHighlight();
           updateGoalPreview();
         }
@@ -3117,9 +3150,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const goalInput = document.getElementById("inputDailyGoal");
       const ssiInput = document.getElementById("inputSsiThreshold");
       const idleInput = document.getElementById("inputIdleTimeout");
+      const leisureInput = document.getElementById("inputLeisureBudget");
       const dailyGoal = parseInt(goalInput ? goalInput.value : "", 10);
       const ssiThreshold = parseFloat(ssiInput ? ssiInput.value : "");
       const idleTimeout = parseInt(idleInput ? idleInput.value : "", 10);
+      const leisureBudget = parseInt(leisureInput ? leisureInput.value : "0", 10);
 
       if (!Number.isFinite(dailyGoal) || dailyGoal < 30 || dailyGoal > 1440) {
         showToast("Daily goal must be between 30 and 1440 minutes.", true);
@@ -3133,6 +3168,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         showToast("Auto-pause timeout must be between 1 and 60 minutes.", true);
         return;
       }
+      if (!Number.isFinite(leisureBudget) || leisureBudget < 0 || leisureBudget > 1440) {
+        showToast("Leisure budget must be between 0 and 1440 minutes.", true);
+        return;
+      }
 
       try {
         const res = await fetch("/api/settings", {
@@ -3142,6 +3181,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             daily_goal_minutes: dailyGoal,
             ssi_alert_threshold: ssiThreshold,
             idle_timeout_minutes: idleTimeout,
+            leisure_alert_minutes: leisureBudget,
           }),
         });
         if (res.ok) {

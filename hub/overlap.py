@@ -133,6 +133,7 @@ def compute_reality(
     date_str: str = "",
     ssi_alert_threshold: float = 25.0,
     category_overrides: Optional[Dict[str, str]] = None,
+    leisure_alert_minutes: int = 0,
 ) -> Dict[str, Any]:
     device_data: Dict[str, Dict[str, Any]] = {}
     all_intervals: List[Tuple[float, float]] = []
@@ -232,6 +233,11 @@ def compute_reality(
 
     total_categorized_seconds = sum(category_totals.values())
     focus_seconds = round(category_totals.get("Focus", 0.0), 1)
+    leisure_seconds = round(category_totals.get("Leisure", 0.0), 1)
+    leisure_limit_mins = max(0, int(leisure_alert_minutes))
+    leisure_alert_triggered = bool(
+        leisure_limit_mins > 0 and leisure_seconds >= (leisure_limit_mins * 60.0)
+    )
     focus_score_percent = (
         round((focus_seconds / total_categorized_seconds) * 100.0, 1)
         if total_categorized_seconds > 0
@@ -312,6 +318,10 @@ def compute_reality(
         "focus_score_percent": focus_score_percent,
         "focus_seconds": focus_seconds,
         "focus_formatted": format_duration(focus_seconds),
+        "leisure_seconds": leisure_seconds,
+        "leisure_formatted": format_duration(leisure_seconds),
+        "leisure_alert_minutes": leisure_limit_mins,
+        "leisure_alert_triggered": leisure_alert_triggered,
         "categories": categories_breakdown,
         "classified_apps": classified_apps,
         "timeline": {
