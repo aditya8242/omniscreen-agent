@@ -10,4 +10,5 @@ d2c27b04c15bffb2a4cb96138ad2900eb1d2b5e04a728add89fd2b366e158b46  OmniScreenAgen
 # Independent Verification Links (v0.9.6-beta)
 # Windows EXE VirusTotal Lookup: https://www.virustotal.com/gui/file/1ce147d163fbecb5eae6458435c033a4f72857b190901515bd7be5a77ff4d260/detection
 # Android APK VirusTotal Lookup: https://www.virustotal.com/gui/file/d2c27b04c15bffb2a4cb96138ad2900eb1d2b5e04a728add89fd2b366e158b46/detection
+# Microsoft WDSI Cleared (v0.9.6-beta, Not malware): https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0
 # Prior WDSI Submission (v0.9.5-beta): https://www.microsoft.com/en-us/wdsi/submission/3ad13939-8492-43ef-856c-10beb3c79871
