@@ -10,6 +10,7 @@ All notable changes to OmniScreen are documented in this file.
 - Gentle `OmniLock` daily Leisure Budget alerts (`leisure_alert_minutes` in local SQLite settings, subtle `#leisureBudgetBanner` status indicator in the dashboard, and once-per-day Windows System Tray notification).
 - Optional case-insensitive `category` and `limit` filters on `GET /api/apps` while preserving full-day share denominators (`#60`, `@hdphuc201`).
 - Optional case-insensitive `category` query filter (`Focus`, `Leisure`, `Other`) on `GET /api/export` across CSV and JSON outputs (`#62`, `@hdphuc201`).
+- Dashboard Export filter modal allowing date-range (`Selected day`, `7 days`, `30 days`, `All time`) and category selection directly before downloading CSV/JSON (`#64`, `@flaviomartil`).
 
 ## v0.9.6-beta (2026-12-28)
 
