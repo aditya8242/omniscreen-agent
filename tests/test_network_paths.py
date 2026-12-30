@@ -49,3 +49,22 @@ def test_frozen_paths(monkeypatch, tmp_path):
     assert paths.get_user_data_dir() == app_data / "OmniScreen"
     assert (app_data / "OmniScreen").is_dir()
     assert not (installed / "data").exists()
+
+
+def test_installed_package_paths(monkeypatch, tmp_path):
+    site_pkg = tmp_path / "venv" / "Lib" / "site-packages"
+    app_data = tmp_path / "local-app-data"
+    shared_assets = tmp_path / "venv" / "share" / "omniscreen" / "assets"
+    shared_assets.mkdir(parents=True)
+
+    monkeypatch.setattr(sys, "frozen", False, raising=False)
+    monkeypatch.setattr(sys, "prefix", str(tmp_path / "venv"))
+    monkeypatch.setattr(paths, "__file__", str(site_pkg / "hub" / "paths.py"))
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("LOCALAPPDATA", str(app_data))
+
+    assert paths.is_installed_package() is True
+    assert paths.get_bundle_assets_dir() == shared_assets
+    assert paths.get_user_data_dir() == app_data / "OmniScreen"
+    assert (app_data / "OmniScreen").is_dir()
+    assert not (site_pkg / "data").exists()

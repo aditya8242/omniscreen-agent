@@ -23,6 +23,7 @@ build_download/
 *.spec
 *.apk
 *.sha256
+*.egg-info/
 
 # Android build outputs
 android_agent/.gradle/
