@@ -1,27 +1,37 @@
-# OmniScreen
+<p align="center">
+  <img src="https://raw.githubusercontent.com/aditya8242/omniscreen-agent/master/assets/icon-192.png" alt="OmniScreen Logo" width="84" />
+</p>
+
+<h1 align="center">OmniScreen</h1>
 
 <p align="center">
-  <strong>Local-first cross-device screen time intelligence for Windows, macOS, Linux, and Android.</strong><br>
-  Exact timestamp interval union mathematics. Zero cloud telemetry. 100% open source.
+  <strong>True cross-device screen time for Windows, macOS, Linux, and Android — computed locally with interval union math.</strong><br>
+  Zero double-counting. Zero cloud telemetry. 100% open source under GPL-3.0.
 </p>
 
 <p align="center">
+  <a href="https://github.com/aditya8242/omniscreen-agent/stargazers"><img src="https://img.shields.io/github/stars/aditya8242/omniscreen-agent?style=flat&color=0A84FF&label=Stars" alt="GitHub Stars"></a>
+  <a href="https://github.com/aditya8242/omniscreen-agent/releases"><img src="https://img.shields.io/github/downloads/aditya8242/omniscreen-agent/total?color=30D158&label=Downloads" alt="GitHub Downloads"></a>
   <a href="https://github.com/aditya8242/omniscreen-agent/releases/latest"><img src="https://img.shields.io/github/v/release/aditya8242/omniscreen-agent?color=0A84FF&label=Release" alt="Latest Release"></a>
   <a href="https://pypi.org/project/omniscreen-agent/"><img src="https://img.shields.io/pypi/v/omniscreen-agent?color=0A84FF&label=PyPI" alt="PyPI Version"></a>
-  <a href="https://github.com/aditya8242/omniscreen-agent/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-30D158.svg" alt="License: GPL-3.0"></a>
   <a href="https://github.com/aditya8242/omniscreen-agent/actions"><img src="https://img.shields.io/github/actions/workflow/status/aditya8242/omniscreen-agent/test_hub.yml?branch=master&label=CI" alt="Build Status"></a>
-  <a href="https://getomniscreen.vercel.app"><img src="https://img.shields.io/badge/Demo-getomniscreen.vercel.app-0A84FF" alt="Live Website"></a>
-  <a href="https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt"><img src="https://img.shields.io/badge/SHA--256-checksums.txt-30D158" alt="SHA-256 Checksums"></a>
+  <a href="https://github.com/aditya8242/omniscreen-agent/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-30D158.svg" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://getomniscreen.vercel.app"><strong>Try the Interactive Overlap Calculator</strong></a>
+  <a href="https://getomniscreen.vercel.app"><strong>Interactive Demo</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="#downloads-public-beta-v096"><strong>Download Beta</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/aditya8242/omniscreen-agent/issues/2"><strong>Become a Beta Tester</strong></a>
+  <a href="https://github.com/aditya8242/omniscreen-agent/issues/2"><strong>Test on Your Devices</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/aditya8242/omniscreen-agent/issues"><strong>Open Issues</strong></a>
+  <a href="https://github.com/aditya8242/omniscreen-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22"><strong>Good First Issues</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://github.com/aditya8242/omniscreen-agent/blob/master/CONTRIBUTING.md"><strong>Contribute</strong></a>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/aditya8242/omniscreen-agent/master/website/demo.gif" alt="OmniScreen Reality Hub live walkthrough: Combined Screen Time, 24h Overlap Timeline, Weekly Report, Focus Score, Export Filter Modal, and Daily Reality Card" width="420" />
 </p>
 
 <p align="center">
@@ -36,9 +46,19 @@
   </a>
 </p>
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/aditya8242/omniscreen-agent/master/website/demo.gif" alt="OmniScreen Reality Hub live walkthrough: Combined Screen Time, 24h Overlap Timeline, Weekly Report, Focus Score, Export Filter Modal, and Daily Reality Card" width="420" />
-</p>
+---
+
+## Install in 10 Seconds
+
+**Cross-platform (Windows, macOS & Linux via [PyPI](https://pypi.org/project/omniscreen-agent/)):**
+```bash
+pipx install omniscreen-agent && omniscreen
+```
+
+**Windows ([Scoop](https://scoop.sh) portable install) or [Direct ZIP + Signed Android APK](#downloads-public-beta-v096):**
+```powershell
+scoop bucket add omniscreen https://github.com/aditya8242/scoop-omniscreen && scoop install omniscreen
+```
 
 ---
 
@@ -248,12 +268,43 @@ Every binary distributed in releases is cryptographically hashed and scanned acr
 
 ---
 
+## FAQ & Platform Boundaries
+
+<details>
+<summary><strong>Does Android OEM battery optimization (MIUI, OneUI, OxygenOS) cause missing screen time?</strong></summary>
+
+No. Android itself records `UsageEvents` at the OS level even if an OEM delays our background `JobScheduler` wake-up. Whenever your phone reconnects to your LAN or you tap **Sync Reality to PC Now**, OmniScreen reads the OS event log cleanly with zero lost intervals.
+
+</details>
+
+<details>
+<summary><strong>Can devices sync outside home Wi-Fi?</strong></summary>
+
+Yes, if both devices can reach each other over a private mesh VPN (such as **Tailscale** or **WireGuard**) — enter your Hub's tunnel IP in the Android app alongside port `8765`, keeping zero cloud servers in the loop.
+
+</details>
+
+<details>
+<summary><strong>Why is iOS not supported?</strong></summary>
+
+Apple's iOS `DeviceActivity` sandbox isolates system-wide per-app screen time inside system extensions and does not permit third-party apps to export raw interval timestamps over LAN.
+
+</details>
+
+---
+
 ## Contributing & Testing
 
 OmniScreen grows directly through community testers and contributors:
 - **Multi-Device Testers:** Share setup logs or Windows/macOS/Linux/Android feedback in [Issue #2 (Looking for Testers)](https://github.com/aditya8242/omniscreen-agent/issues/2).
-- **Starter Issues:** Pick up an open [`good first issue`](https://github.com/aditya8242/omniscreen-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or Android Quick Settings tile work ([#47](https://github.com/aditya8242/omniscreen-agent/issues/47)).
-- **Developers:** See [`CONTRIBUTING.md`](https://github.com/aditya8242/omniscreen-agent/blob/master/CONTRIBUTING.md) for local Python + Kotlin setup, `pytest tests/`, and pull request guidelines.
+- **Starter Issues:** Pick up an open [`good first issue`](https://github.com/aditya8242/omniscreen-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22) (`#47`, `#65`).
+- **Developers:** Read [`CONTRIBUTING.md`](https://github.com/aditya8242/omniscreen-agent/blob/master/CONTRIBUTING.md) for the **Code Map**, architectural invariants, and exact `pytest` / Gradle checks.
+
+### Contributors
+
+<a href="https://github.com/aditya8242/omniscreen-agent/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=aditya8242/omniscreen-agent" alt="OmniScreen Contributors" />
+</a>
 
 If OmniScreen gave you a clearer view of your real screen time, consider **starring the repository** so more users and open-source contributors can discover it.
 
