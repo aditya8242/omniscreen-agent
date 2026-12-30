@@ -68,3 +68,18 @@ def test_installed_package_paths(monkeypatch, tmp_path):
     assert paths.get_user_data_dir() == app_data / "OmniScreen"
     assert (app_data / "OmniScreen").is_dir()
     assert not (site_pkg / "data").exists()
+
+
+def test_installed_package_xdg_fallback(monkeypatch, tmp_path):
+    site_pkg = tmp_path / "venv" / "lib" / "python3.12" / "site-packages"
+    xdg_data = tmp_path / "xdg-data"
+
+    monkeypatch.setattr(sys, "frozen", False, raising=False)
+    monkeypatch.setattr(paths, "__file__", str(site_pkg / "hub" / "paths.py"))
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    monkeypatch.setenv("XDG_DATA_HOME", str(xdg_data))
+
+    assert paths.is_installed_package() is True
+    assert paths.get_user_data_dir() == xdg_data / "omniscreen"
+    assert (xdg_data / "omniscreen").is_dir()

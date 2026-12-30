@@ -37,8 +37,9 @@ def get_bundle_assets_dir() -> Path:
 
 
 def _os_user_data_dir() -> Path:
-    if sys.platform == "win32":
-        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if sys.platform == "win32" or local_app_data:
+        base = local_app_data or str(Path.home() / "AppData" / "Local")
         return Path(base) / "OmniScreen"
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "OmniScreen"
