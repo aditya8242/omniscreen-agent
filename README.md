@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/aditya8242/omniscreen-agent/releases/latest"><img src="https://img.shields.io/github/v/release/aditya8242/omniscreen-agent?color=0A84FF&label=Release" alt="Latest Release"></a>
   <a href="https://pypi.org/project/omniscreen-agent/"><img src="https://img.shields.io/pypi/v/omniscreen-agent?color=0A84FF&label=PyPI" alt="PyPI Version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-30D158.svg" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/aditya8242/omniscreen-agent/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-30D158.svg" alt="License: GPL-3.0"></a>
   <a href="https://github.com/aditya8242/omniscreen-agent/actions"><img src="https://img.shields.io/github/actions/workflow/status/aditya8242/omniscreen-agent/test_hub.yml?branch=master&label=CI" alt="Build Status"></a>
   <a href="https://getomniscreen.vercel.app"><img src="https://img.shields.io/badge/Demo-getomniscreen.vercel.app-0A84FF" alt="Live Website"></a>
   <a href="https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt"><img src="https://img.shields.io/badge/SHA--256-checksums.txt-30D158" alt="SHA-256 Checksums"></a>
@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="https://getomniscreen.vercel.app">
-    <img src="website/og-image.png" alt="OmniScreen combined screen time and overlap mathematics overview" width="840" />
+    <img src="https://raw.githubusercontent.com/aditya8242/omniscreen-agent/master/website/og-image.png" alt="OmniScreen combined screen time and overlap mathematics overview" width="840" />
   </a>
 </p>
 
@@ -37,7 +37,7 @@
 </p>
 
 <p align="center">
-  <img src="website/demo.gif" alt="OmniScreen Reality Hub live walkthrough: Combined Screen Time, 24h Overlap Timeline, Weekly Report, Focus Score, Export Filter Modal, and Daily Reality Card" width="420" />
+  <img src="https://raw.githubusercontent.com/aditya8242/omniscreen-agent/master/website/demo.gif" alt="OmniScreen Reality Hub live walkthrough: Combined Screen Time, 24h Overlap Timeline, Weekly Report, Focus Score, Export Filter Modal, and Daily Reality Card" width="420" />
 </p>
 
 ---
@@ -147,7 +147,7 @@ scoop install omniscreen
 
 #### Clean Removal (Windows)
 - **Scoop install:** Run `scoop uninstall omniscreen` (automatically stops running processes and clears the Windows startup registry entry; add `--purge` to delete persisted data).
-- **Portable / Source:** Run `OmniScreen.exe --uninstall` (or `python main.py --uninstall`, add `--purge-data` to wipe `%LOCALAPPDATA%\OmniScreen`), or run [`uninstall.bat`](uninstall.bat), then delete the extracted folder.
+- **Portable / Source:** Run `OmniScreen.exe --uninstall` (or `python main.py --uninstall`, add `--purge-data` to wipe `%LOCALAPPDATA%\OmniScreen`), or run [`uninstall.bat`](https://github.com/aditya8242/omniscreen-agent/blob/master/uninstall.bat), then delete the extracted folder.
 
 ### 2. Android Setup
 1. Download and install `OmniScreenAgent-release.apk` on your phone (allow **Install unknown apps**).
@@ -253,7 +253,7 @@ Every binary distributed in releases is cryptographically hashed and scanned acr
 OmniScreen grows directly through community testers and contributors:
 - **Multi-Device Testers:** Share setup logs or Windows/macOS/Linux/Android feedback in [Issue #2 (Looking for Testers)](https://github.com/aditya8242/omniscreen-agent/issues/2).
 - **Starter Issues:** Pick up an open [`good first issue`](https://github.com/aditya8242/omniscreen-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or Android Quick Settings tile work ([#47](https://github.com/aditya8242/omniscreen-agent/issues/47)).
-- **Developers:** See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local Python + Kotlin setup, `pytest tests/`, and pull request guidelines.
+- **Developers:** See [`CONTRIBUTING.md`](https://github.com/aditya8242/omniscreen-agent/blob/master/CONTRIBUTING.md) for local Python + Kotlin setup, `pytest tests/`, and pull request guidelines.
 
 If OmniScreen gave you a clearer view of your real screen time, consider **starring the repository** so more users and open-source contributors can discover it.
 
@@ -262,4 +262,4 @@ If OmniScreen gave you a clearer view of your real screen time, consider **starr
 ## License
 
 This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**.  
-See the [`LICENSE`](LICENSE) file for details.
+See the [`LICENSE`](https://github.com/aditya8242/omniscreen-agent/blob/master/LICENSE) file for details.
