@@ -1,5 +1,6 @@
 import sys
 import os
+import json
 import time
 import atexit
 import socket
@@ -117,12 +118,55 @@ class UvicornServerThread(threading.Thread):
         self.server.should_exit = True
 
 
+def _compute_standard_window_geometry(target_w: int = 580, target_h: int = 840) -> tuple[int, int, int, int]:
+    """Return clamped (width, height, x, y) centered within the usable screen work area."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            rect = wintypes.RECT()
+            # SPI_GETWORKAREA = 0x0030 excludes taskbar/docked bars cleanly
+            if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):
+                work_w = max(460, rect.right - rect.left)
+                work_h = max(620, rect.bottom - rect.top)
+                w = min(target_w, max(460, work_w - 32))
+                h = min(target_h, max(620, work_h - 48))
+                x = rect.left + max(0, (work_w - w) // 2)
+                y = rect.top + max(0, (work_h - h) // 2)
+                return (w, h, x, y)
+        except Exception:
+            pass
+    return (target_w, target_h, 120, 48)
+
+
+def _clear_cached_window_placement(profile_dir: Path) -> None:
+    """Clear stale Chromium/Edge window bounds so --window-size and --window-position apply cleanly."""
+    prefs_path = profile_dir / "Default" / "Preferences"
+    try:
+        if not prefs_path.exists():
+            return
+        data = json.loads(prefs_path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("browser"), dict):
+            changed = False
+            for key in ("window_placement", "window_placement_popup"):
+                if key in data["browser"]:
+                    del data["browser"][key]
+                    changed = True
+            if changed:
+                prefs_path.write_text(json.dumps(data), encoding="utf-8")
+    except Exception:
+        pass
+
+
 def launch_apple_desktop_window(url: str):
     """
-    Launches Edge/Chrome in standalone App Mode with an isolated persistent user-data-dir.
+    Launches Edge/Chrome in standalone App Mode with a standardized centered window geometry.
     """
     profile_dir = get_user_data_dir() / "app_profile"
     profile_dir.mkdir(parents=True, exist_ok=True)
+    _clear_cached_window_placement(profile_dir)
+    win_w, win_h, win_x, win_y = _compute_standard_window_geometry()
 
     if sys.platform == "win32":
         browser_candidates = [
@@ -155,7 +199,8 @@ def launch_apple_desktop_window(url: str):
                     exe,
                     f"--app={url}",
                     f"--user-data-dir={profile_dir}",
-                    "--window-size=520,860",
+                    f"--window-size={win_w},{win_h}",
+                    f"--window-position={win_x},{win_y}",
                     "--no-first-run",
                     "--no-default-browser-check",
                 ]

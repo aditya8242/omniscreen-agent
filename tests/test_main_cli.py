@@ -4,6 +4,8 @@ import pytest
 
 import main
 
+_ORIG_LAUNCH_WINDOW = main.launch_apple_desktop_window
+
 
 @pytest.fixture(autouse=True)
 def no_startup(monkeypatch):
@@ -94,3 +96,40 @@ def test_uninstall_preserves_data_by_default_and_purges_with_flag(monkeypatch, c
     assert autostart_calls == [False, False]
     assert not data_dir.exists()
     assert f"Local data purged ({data_dir}): True" in out_purge
+
+
+def test_standard_window_geometry_and_launch_flags(monkeypatch, tmp_path):
+    import json
+    from unittest.mock import MagicMock
+
+    profile_dir = tmp_path / "app_profile"
+    prefs_file = profile_dir / "Default" / "Preferences"
+    prefs_file.parent.mkdir(parents=True)
+    prefs_file.write_text(
+        json.dumps({"browser": {"window_placement": {"left": 0, "top": 0}, "other": 1}}),
+        encoding="utf-8",
+    )
+
+    main._clear_cached_window_placement(profile_dir)
+    cleaned = json.loads(prefs_file.read_text(encoding="utf-8"))
+    assert "window_placement" not in cleaned["browser"]
+    assert cleaned["browser"]["other"] == 1
+
+    w, h, x, y = main._compute_standard_window_geometry()
+    assert 460 <= w <= 580
+    assert 620 <= h <= 840
+    assert x >= 0 and y >= 0
+
+    launched_cmds = []
+    monkeypatch.setattr(main, "get_user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(main, "_compute_standard_window_geometry", lambda: (580, 780, 478, 36))
+    monkeypatch.setattr(main.os.path, "exists", lambda p: True)
+    monkeypatch.setattr(
+        main.subprocess,
+        "Popen",
+        lambda cmd, **kw: launched_cmds.append(cmd) or MagicMock(),
+    )
+    _ORIG_LAUNCH_WINDOW("http://127.0.0.1:8765/")
+    assert len(launched_cmds) == 1
+    assert "--window-size=580,780" in launched_cmds[0]
+    assert "--window-position=478,36" in launched_cmds[0]

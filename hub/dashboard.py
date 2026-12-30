@@ -100,9 +100,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }
 
     .nav-title {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
       letter-spacing: -0.4px;
+      white-space: nowrap;
     }
 
     .live-status-pill {
@@ -114,9 +115,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       color: var(--green);
       font-size: 11px;
       font-weight: 600;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
       letter-spacing: 0.2px;
+      white-space: nowrap;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
       transition: all 0.2s ease;
       font-variant-numeric: tabular-nums;
@@ -1219,10 +1221,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: #FFFFFF;
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 980px;
       font-size: 12px;
       font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
       font-family: inherit;
       transition: background 0.15s, border-color 0.15s;
