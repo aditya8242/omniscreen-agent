@@ -96,7 +96,7 @@ class AutoSyncJobService : JobService() {
                     WeeklyReportHelper.maybeNotifySundayWeeklyReport(appCtx)
                 }
                 if (!cancelled.get()) {
-                    val result = HubSyncWorker.syncWithHub(appCtx, savedHost)
+                    val result = HubSyncWorker.syncWithHubOrRediscover(appCtx, savedHost)
                     if (result.success && !cancelled.get()) {
                         OmniScreenWidgetProvider.refreshAllWidgets(appCtx)
                     }

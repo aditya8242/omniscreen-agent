@@ -12,6 +12,7 @@ All notable changes to OmniScreen are documented in this file.
 - Optional case-insensitive `category` query filter (`Focus`, `Leisure`, `Other`) on `GET /api/export` across CSV and JSON outputs (`#62`, `@hdphuc201`).
 - Dashboard Export filter modal allowing date-range (`Selected day`, `7 days`, `30 days`, `All time`) and category selection directly before downloading CSV/JSON (`#64`, `@flaviomartil`).
 - Python packaging metadata (`pyproject.toml` with `omniscreen` console entry point and `site-packages` user-data/asset path resolution in `hub/paths.py`) for `pip` / `pipx` and upcoming PyPI distribution.
+- Automatic PC Hub LAN re-discovery fallback on manual `Sync to PC Now` and background Wi-Fi `AutoSyncJobService` in Android when the PC's DHCP IP rotates (`HubSyncWorker.syncWithHubOrRediscover`).
 
 ## v0.9.6-beta (2026-12-28)
 

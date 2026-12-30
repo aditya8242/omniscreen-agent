@@ -10,7 +10,6 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -20,19 +19,9 @@ import android.widget.*
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
-import java.net.DatagramPacket
-import java.net.DatagramSocket
-import java.net.Inet4Address
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.NetworkInterface
-import java.net.Socket
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
@@ -342,8 +331,8 @@ class MainActivity : Activity() {
             addView(orText)
 
             hubInput = EditText(this@MainActivity).apply {
-                hint = "e.g. 10.175.204.103:8765"
-                setText(prefs.getString("hub_address", "10.175.204.103:8765"))
+                hint = "Auto-detected or e.g. 192.168.1.10:8765"
+                setText(prefs.getString("hub_address", "") ?: "")
                 setTextColor(Color.WHITE)
                 setHintTextColor(Color.parseColor("#636366"))
                 background = createCapsuleDrawable(Color.parseColor("#1C1C20"), 20f)
@@ -750,7 +739,7 @@ class MainActivity : Activity() {
         val currentCandidate = hubInput.text.toString().trim()
 
         thread {
-            val discovered = discoverPcHubOnLan(currentCandidate)
+            val discovered = HubSyncWorker.discoverPcHubOnLan(applicationContext, currentCandidate)
             runOnUiThread {
                 autoDetectButton.isEnabled = true
                 if (discovered != null) {
@@ -772,185 +761,34 @@ class MainActivity : Activity() {
         }
     }
 
-    /**
-     * Collects active private IPv4 addresses and broadcast addresses across Wi-Fi and Mobile Hotspot interfaces.
-     */
-    private fun collectLocalIpv4Interfaces(): Pair<List<String>, List<InetAddress>> {
-        val localIps = mutableListOf<String>()
-        val broadcasts = mutableListOf<InetAddress>()
-        try {
-            val interfaces = NetworkInterface.getNetworkInterfaces() ?: return Pair(localIps, broadcasts)
-            for (nif in interfaces) {
-                if (!nif.isUp || nif.isLoopback) continue
-                for (ia in nif.interfaceAddresses) {
-                    val addr = ia.address
-                    if (addr is Inet4Address && !addr.isLoopbackAddress) {
-                        val ip = addr.hostAddress ?: continue
-                        if (isPrivateLanIp(ip)) {
-                            localIps.add(ip)
-                            ia.broadcast?.let { broadcasts.add(it) }
-                        }
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            // Ignore interface enumeration errors
-        }
-        return Pair(localIps, broadcasts)
-    }
-
-    private fun isPrivateLanIp(ip: String): Boolean {
-        return ip.startsWith("192.168.") || ip.startsWith("10.") ||
-            (ip.startsWith("172.") && (ip.split(".").getOrNull(1)?.toIntOrNull() in 16..31))
-    }
-
-    /**
-     * Bulletproof 2-Stage PC Hub Discovery:
-     *   0. Fast check of currently saved/entered address (<500ms).
-     *   1. UDP broadcast across all Wi-Fi + Hotspot subnet broadcast addresses AND 255.255.255.255.
-     *   2. Parallel TCP port 8765 sweep on local /24 subnet (succeeds even when Windows Firewall blocks UDP 8766!).
-     * Returns Pair(hostPort, pcFriendlyName) or null.
-     */
-    private fun discoverPcHubOnLan(savedCandidate: String): Pair<String, String>? {
-        // Stage 0: Fast verification of currently saved address
-        val normalizedSaved = HubSyncWorker.normalizeHostPort(savedCandidate)
-        if (normalizedSaved.isNotEmpty()) {
-            val pcName = HubSyncWorker.fetchHubPcName(normalizedSaved, 500)
-            if (pcName != null) {
-                return Pair(normalizedSaved, pcName)
-            }
-        }
-
-        val (localIps, broadcasts) = collectLocalIpv4Interfaces()
-
-        // Stage 1: Multi-interface UDP Broadcast Probe (Port 8766)
-        val udpResult = probeViaUdp(broadcasts)
-        if (udpResult != null) {
-            val pcName = HubSyncWorker.fetchHubPcName(udpResult.first, 600) ?: udpResult.second
-            return Pair(udpResult.first, pcName)
-        }
-
-        // Stage 2: Parallel TCP Port 8765 Subnet Sweep (immune to UDP 8766 firewall blocks)
-        return probeViaSubnetTcpSweep(localIps)
-    }
-
-    private fun probeViaUdp(broadcasts: List<InetAddress>): Pair<String, String>? {
-        var multicastLock: WifiManager.MulticastLock? = null
-        var socket: DatagramSocket? = null
-        try {
-            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            multicastLock = wifi?.createMulticastLock("omniscreen_discovery")?.apply {
-                setReferenceCounted(true)
-                acquire()
-            }
-
-            socket = DatagramSocket().apply {
-                broadcast = true
-                soTimeout = 1000
-            }
-
-            val targets = linkedSetOf<InetAddress>()
-            targets.addAll(broadcasts)
-            targets.add(InetAddress.getByName("255.255.255.255"))
-
-            val msg = "OMNISCREEN_DISCOVER".toByteArray()
-            for (target in targets) {
-                try {
-                    socket.send(DatagramPacket(msg, msg.size, target, 8766))
-                } catch (e: Exception) {
-                    // Continue probing remaining targets
-                }
-            }
-
-            val buf = ByteArray(1024)
-            val reply = DatagramPacket(buf, buf.size)
-            socket.receive(reply)
-            val text = String(reply.data, 0, reply.length).trim()
-
-            if (text.startsWith("OMNISCREEN_OFFER|")) {
-                val parts = text.split("|")
-                if (parts.size >= 3) {
-                    val hostPort = "${parts[1]}:${parts[2]}"
-                    val fallbackName = if (parts.size >= 4 && parts[3].isNotBlank()) parts[3] else "PC Hub"
-                    return Pair(hostPort, fallbackName)
-                }
-            }
-        } catch (e: Exception) {
-            // Fall through to Stage 2 TCP sweep
-        } finally {
-            try { socket?.close() } catch (_: Exception) {}
-            try { multicastLock?.release() } catch (_: Exception) {}
-        }
-        return null
-    }
-
-    private fun probeViaSubnetTcpSweep(localIps: List<String>): Pair<String, String>? {
-        val prefixes = localIps.mapNotNull { ip ->
-            val parts = ip.split(".")
-            if (parts.size == 4) "${parts[0]}.${parts[1]}.${parts[2]}." else null
-        }.distinct()
-
-        if (prefixes.isEmpty()) return null
-
-        val found = AtomicReference<Pair<String, String>?>(null)
-        val executor = Executors.newFixedThreadPool(48)
-
-        try {
-            for (prefix in prefixes) {
-                for (host in 1..254) {
-                    val candidateIp = "$prefix$host"
-                    if (localIps.contains(candidateIp)) continue
-                    executor.execute {
-                        if (found.get() != null) return@execute
-                        var sock: Socket? = null
-                        try {
-                            sock = Socket()
-                            sock.connect(InetSocketAddress(candidateIp, 8765), 320)
-                            sock.close()
-                            val addr = "$candidateIp:8765"
-                            val pcName = HubSyncWorker.fetchHubPcName(addr, 600)
-                            if (pcName != null) {
-                                found.compareAndSet(null, Pair(addr, pcName))
-                            }
-                        } catch (_: Exception) {
-                            // Host closed or unreachable
-                        } finally {
-                            try { sock?.close() } catch (_: Exception) {}
-                        }
-                    }
-                }
-            }
-            executor.shutdown()
-            executor.awaitTermination(3500, TimeUnit.MILLISECONDS)
-        } catch (_: Exception) {
-            // Timeout reached
-        } finally {
-            executor.shutdownNow()
-        }
-
-        return found.get()
-    }
-
     private fun triggerSync() {
         val address = hubInput.text.toString().trim()
-        if (address.isEmpty()) {
-            Toast.makeText(this, "Tap Auto-Detect PC Hub or enter PC address", Toast.LENGTH_SHORT).show()
-            return
+        val normalized = HubSyncWorker.normalizeHostPort(address)
+        if (normalized.isNotEmpty()) {
+            hubInput.setText(normalized)
+            prefs.edit().putString("hub_address", normalized).apply()
+            AutoSyncJobService.syncSchedule(applicationContext)
         }
 
-        val normalized = HubSyncWorker.normalizeHostPort(address)
-        hubInput.setText(normalized)
-        prefs.edit().putString("hub_address", normalized).apply()
-        AutoSyncJobService.syncSchedule(applicationContext)
-
-        statusText.text = "Syncing today's screen time to PC..."
+        statusText.text = if (normalized.isNotEmpty()) {
+            "Syncing today's screen time to PC..."
+        } else {
+            "Finding PC on Wi-Fi and syncing..."
+        }
         statusText.setTextColor(Color.parseColor("#0A84FF"))
         syncButton.isEnabled = false
+        autoDetectButton.isEnabled = false
 
         thread {
-            val result = HubSyncWorker.syncWithHub(applicationContext, normalized)
+            val result = HubSyncWorker.syncWithHubOrRediscover(applicationContext, normalized)
             runOnUiThread {
                 syncButton.isEnabled = true
+                autoDetectButton.isEnabled = true
+                val resolvedHost = result.resolvedHost
+                if (!resolvedHost.isNullOrEmpty() && resolvedHost != normalized) {
+                    hubInput.setText(resolvedHost)
+                    AutoSyncJobService.syncSchedule(applicationContext)
+                }
                 if (result.success) {
                     statusText.text = result.message
                     statusText.setTextColor(Color.parseColor("#30D158"))

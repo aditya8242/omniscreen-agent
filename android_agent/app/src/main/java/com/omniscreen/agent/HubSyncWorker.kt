@@ -1,6 +1,7 @@
 package com.omniscreen.agent
 
 import android.content.Context
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings
 import org.json.JSONArray
@@ -9,8 +10,15 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.ConnectException
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.HttpURLConnection
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.NetworkInterface
 import java.net.NoRouteToHostException
+import java.net.Socket
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
@@ -18,13 +26,18 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 data class SyncResult(
     val success: Boolean,
     val message: String,
     val sessionsCount: Int = 0,
     val totalSeconds: Double = 0.0,
-    val realityJson: JSONObject? = null
+    val realityJson: JSONObject? = null,
+    val resolvedHost: String? = null,
+    val reachable: Boolean = true
 )
 
 object HubSyncWorker {
@@ -181,8 +194,8 @@ object HubSyncWorker {
             val url = URL(endpoint)
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
-                connectTimeout = 5000
-                readTimeout = 5000
+                connectTimeout = 2000
+                readTimeout = 6000
                 doOutput = true
                 doInput = true
                 setRequestProperty("Content-Type", "application/json")
@@ -245,30 +258,236 @@ object HubSyncWorker {
         } catch (e: SocketTimeoutException) {
             return SyncResult(
                 false,
-                "Could not reach PC Hub at $cleanHost. Confirm OmniScreen is open on your PC and both devices share the same Wi-Fi."
+                "Could not reach PC Hub at $cleanHost. Confirm OmniScreen is open on your PC and both devices share the same Wi-Fi.",
+                reachable = false
             )
         } catch (e: ConnectException) {
             return SyncResult(
                 false,
-                "PC Hub is not accepting connections at $cleanHost. Start OmniScreen on your PC and try again."
+                "PC Hub is not accepting connections at $cleanHost. Start OmniScreen on your PC and try again.",
+                reachable = false
             )
         } catch (e: NoRouteToHostException) {
             return SyncResult(
                 false,
-                "PC at $cleanHost is not on your current Wi-Fi network. Tap Auto-Detect PC Hub to refresh."
+                "PC at $cleanHost is not on your current Wi-Fi network. Tap Auto-Detect PC Hub to refresh.",
+                reachable = false
             )
         } catch (e: UnknownHostException) {
             return SyncResult(
                 false,
-                "Invalid address '$cleanHost'. Tap Auto-Detect PC Hub or scan the QR code from your PC."
+                "Invalid address '$cleanHost'. Tap Auto-Detect PC Hub or scan the QR code from your PC.",
+                reachable = false
             )
         } catch (e: Exception) {
             return SyncResult(
                 false,
-                "Could not connect to $cleanHost. Ensure OmniScreen is running on your PC and tap Auto-Detect PC Hub."
+                "Could not connect to $cleanHost. Ensure OmniScreen is running on your PC and tap Auto-Detect PC Hub.",
+                reachable = false
             )
         } finally {
             conn?.disconnect()
         }
+    }
+
+    /**
+     * Syncs with the configured PC Hub and automatically falls back to LAN discovery
+     * when the saved address is empty or stale (e.g., after a Windows DHCP IP change).
+     */
+    fun syncWithHubOrRediscover(
+        context: Context,
+        rawHubAddress: String,
+        allowRediscover: Boolean = true
+    ): SyncResult {
+        val cleanHost = normalizeHostPort(rawHubAddress)
+        if (cleanHost.isNotEmpty()) {
+            val initial = syncWithHub(context, cleanHost)
+            if (initial.success || initial.reachable || !allowRediscover) {
+                return initial.copy(resolvedHost = cleanHost)
+            }
+        } else if (!allowRediscover) {
+            return SyncResult(false, "Enter your PC Hub address or tap Auto-Detect PC Hub.", reachable = false)
+        }
+
+        val discovered = discoverPcHubOnLan(context, cleanHost)
+        if (discovered != null) {
+            val (newHost, pcName) = discovered
+            val prefs = context.getSharedPreferences("omniscreen_prefs", Context.MODE_PRIVATE)
+            prefs.edit()
+                .putString("hub_address", newHost)
+                .putString("hub_pc_name", pcName)
+                .apply()
+            if (newHost != cleanHost) {
+                val retried = syncWithHub(context, newHost)
+                return retried.copy(resolvedHost = newHost)
+            }
+        }
+
+        return if (cleanHost.isNotEmpty()) {
+            SyncResult(
+                false,
+                "Could not reach OmniScreen on Wi-Fi (last IP: $cleanHost). Confirm OmniScreen is running on your PC and both devices share the same Wi-Fi.",
+                resolvedHost = cleanHost,
+                reachable = false
+            )
+        } else {
+            SyncResult(
+                false,
+                "No PC Hub found on this Wi-Fi. Confirm OmniScreen is open on your PC, then retry or scan the QR code.",
+                reachable = false
+            )
+        }
+    }
+
+    private fun collectLocalIpv4Interfaces(): Pair<List<String>, List<InetAddress>> {
+        val localIps = mutableListOf<String>()
+        val broadcasts = mutableListOf<InetAddress>()
+        try {
+            val interfaces = NetworkInterface.getNetworkInterfaces() ?: return Pair(localIps, broadcasts)
+            for (nif in interfaces) {
+                if (!nif.isUp || nif.isLoopback) continue
+                for (ia in nif.interfaceAddresses) {
+                    val addr = ia.address
+                    if (addr is Inet4Address && !addr.isLoopbackAddress) {
+                        val ip = addr.hostAddress ?: continue
+                        if (isPrivateLanIp(ip)) {
+                            localIps.add(ip)
+                            ia.broadcast?.let { broadcasts.add(it) }
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // Ignore interface enumeration errors
+        }
+        return Pair(localIps, broadcasts)
+    }
+
+    private fun isPrivateLanIp(ip: String): Boolean {
+        return ip.startsWith("192.168.") || ip.startsWith("10.") ||
+            (ip.startsWith("172.") && (ip.split(".").getOrNull(1)?.toIntOrNull() in 16..31))
+    }
+
+    /**
+     * 2-Stage PC Hub Discovery:
+     *   0. Fast check of currently saved/entered address (<500ms).
+     *   1. UDP broadcast across all Wi-Fi + Hotspot subnet broadcast addresses AND 255.255.255.255.
+     *   2. Parallel TCP port 8765 sweep on local /24 subnet (succeeds even when Windows Firewall blocks UDP 8766).
+     */
+    fun discoverPcHubOnLan(context: Context, savedCandidate: String): Pair<String, String>? {
+        val normalizedSaved = normalizeHostPort(savedCandidate)
+        if (normalizedSaved.isNotEmpty()) {
+            val pcName = fetchHubPcName(normalizedSaved, 500)
+            if (pcName != null) {
+                return Pair(normalizedSaved, pcName)
+            }
+        }
+
+        val (localIps, broadcasts) = collectLocalIpv4Interfaces()
+
+        val udpResult = probeViaUdp(context.applicationContext, broadcasts)
+        if (udpResult != null) {
+            val pcName = fetchHubPcName(udpResult.first, 600) ?: udpResult.second
+            return Pair(udpResult.first, pcName)
+        }
+
+        return probeViaSubnetTcpSweep(localIps)
+    }
+
+    private fun probeViaUdp(appCtx: Context, broadcasts: List<InetAddress>): Pair<String, String>? {
+        var multicastLock: WifiManager.MulticastLock? = null
+        var socket: DatagramSocket? = null
+        try {
+            val wifi = appCtx.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            multicastLock = wifi?.createMulticastLock("omniscreen_discovery")?.apply {
+                setReferenceCounted(true)
+                acquire()
+            }
+
+            socket = DatagramSocket().apply {
+                broadcast = true
+                soTimeout = 1000
+            }
+
+            val targets = linkedSetOf<InetAddress>()
+            targets.addAll(broadcasts)
+            targets.add(InetAddress.getByName("255.255.255.255"))
+
+            val msg = "OMNISCREEN_DISCOVER".toByteArray()
+            for (target in targets) {
+                try {
+                    socket.send(DatagramPacket(msg, msg.size, target, 8766))
+                } catch (_: Exception) {
+                    // Continue probing remaining targets
+                }
+            }
+
+            val buf = ByteArray(1024)
+            val reply = DatagramPacket(buf, buf.size)
+            socket.receive(reply)
+            val text = String(reply.data, 0, reply.length).trim()
+
+            if (text.startsWith("OMNISCREEN_OFFER|")) {
+                val parts = text.split("|")
+                if (parts.size >= 3) {
+                    val hostPort = "${parts[1]}:${parts[2]}"
+                    val fallbackName = if (parts.size >= 4 && parts[3].isNotBlank()) parts[3] else "PC Hub"
+                    return Pair(hostPort, fallbackName)
+                }
+            }
+        } catch (_: Exception) {
+            // Fall through to Stage 2 TCP sweep
+        } finally {
+            try { socket?.close() } catch (_: Exception) {}
+            try { multicastLock?.release() } catch (_: Exception) {}
+        }
+        return null
+    }
+
+    private fun probeViaSubnetTcpSweep(localIps: List<String>): Pair<String, String>? {
+        val prefixes = localIps.mapNotNull { ip ->
+            val parts = ip.split(".")
+            if (parts.size == 4) "${parts[0]}.${parts[1]}.${parts[2]}." else null
+        }.distinct()
+
+        if (prefixes.isEmpty()) return null
+
+        val found = AtomicReference<Pair<String, String>?>(null)
+        val executor = Executors.newFixedThreadPool(48)
+
+        try {
+            for (prefix in prefixes) {
+                for (host in 1..254) {
+                    val candidateIp = "$prefix$host"
+                    if (localIps.contains(candidateIp)) continue
+                    executor.execute {
+                        if (found.get() != null) return@execute
+                        var sock: Socket? = null
+                        try {
+                            sock = Socket()
+                            sock.connect(InetSocketAddress(candidateIp, 8765), 320)
+                            sock.close()
+                            val addr = "$candidateIp:8765"
+                            val pcName = fetchHubPcName(addr, 600)
+                            if (pcName != null) {
+                                found.compareAndSet(null, Pair(addr, pcName))
+                            }
+                        } catch (_: Exception) {
+                            // Host closed or unreachable
+                        } finally {
+                            try { sock?.close() } catch (_: Exception) {}
+                        }
+                    }
+                }
+            }
+            executor.shutdown()
+            executor.awaitTermination(3500, TimeUnit.MILLISECONDS)
+        } catch (_: Exception) {
+            // Timeout reached
+        } finally {
+            executor.shutdownNow()
+        }
+
+        return found.get()
     }
 }
