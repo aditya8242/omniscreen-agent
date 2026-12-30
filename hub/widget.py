@@ -2,6 +2,7 @@ import gc
 import json
 import logging
 import math
+import sys
 import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Tuple
@@ -13,6 +14,35 @@ logger = logging.getLogger("OmniWidget")
 
 def _prefs_file_path() -> Path:
     return get_user_data_dir() / "widget_prefs.json"
+
+
+def _get_work_area() -> Tuple[int, int, int, int]:
+    """Return usable screen bounds (left, top, right, bottom) excluding taskbar when on Windows."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            rect = wintypes.RECT()
+            if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):
+                return (int(rect.left), int(rect.top), int(rect.right), int(rect.bottom))
+        except Exception:
+            pass
+    return (0, 0, 1280, 720)
+
+
+def _apply_win32_round_corners(hwnd: int, width: int, height: int, radius: int = 24) -> None:
+    """Apply smooth rounded corners on Windows borderless Tk windows."""
+    if sys.platform != "win32" or hwnd <= 0:
+        return
+    try:
+        import ctypes
+
+        rgn = ctypes.windll.gdi32.CreateRoundRectRgn(0, 0, width + 1, height + 1, radius, radius)
+        if rgn:
+            ctypes.windll.user32.SetWindowRgn(hwnd, rgn, True)
+    except Exception:
+        pass
 
 
 def load_widget_prefs() -> Dict[str, Any]:
@@ -71,12 +101,12 @@ def format_widget_display(stats: Optional[Dict[str, Any]]) -> Tuple[str, str]:
 class DesktopMiniWidget:
     """
     Optional, lightweight draggable Obsidian pill widget for desktop OSes.
-    Stays off by default so users who prefer a quiet System Tray keep zero screen clutter,
-    and runs cleanly in its own Tkinter daemon thread when toggled on.
+    Off by default so users who prefer a quiet System Tray keep zero screen clutter,
+    and toggleable in 1 click from either the Dashboard or the System Tray menu.
     """
 
-    WIDTH = 228
-    HEIGHT = 44
+    MIN_WIDTH = 256
+    MIN_HEIGHT = 60
 
     def __init__(
         self,
@@ -153,63 +183,101 @@ class DesktopMiniWidget:
         root.overrideredirect(True)
         root.attributes("-topmost", True)
         try:
-            root.attributes("-alpha", 0.94)
+            root.attributes("-alpha", 0.96)
         except Exception:
             pass
-        root.configure(bg="#2A2A32")
+        root.configure(bg="#2E2E38")
 
-        prefs = load_widget_prefs()
-        screen_w = root.winfo_screenwidth()
-        screen_h = root.winfo_screenheight()
-        default_x = max(12, screen_w - self.WIDTH - 24)
-        default_y = max(12, screen_h - self.HEIGHT - 72)
-
-        raw_x = prefs.get("x")
-        raw_y = prefs.get("y")
-        pos_x = int(raw_x) if isinstance(raw_x, int) and 0 <= raw_x <= screen_w - 60 else default_x
-        pos_y = int(raw_y) if isinstance(raw_y, int) and 0 <= raw_y <= screen_h - 30 else default_y
-        root.geometry(f"{self.WIDTH}x{self.HEIGHT}+{pos_x}+{pos_y}")
-
-        # 1px crisp border effect via outer frame + Obsidian inner surface
-        inner = tk.Frame(root, bg="#141417", padx=10, pady=5)
+        inner = tk.Frame(root, bg="#151519", padx=12, pady=8)
         inner.pack(fill="both", expand=True, padx=1, pady=1)
 
-        dot = tk.Label(inner, text="●", fg="#30D158", bg="#141417", font=("Segoe UI", 9, "bold"))
-        dot.pack(side="left", padx=(0, 6))
+        # Miniature interlocking OmniScreen rings mark
+        badge = tk.Canvas(inner, width=26, height=22, bg="#151519", highlightthickness=0)
+        badge.create_oval(2, 4, 16, 18, outline="#0A84FF", width=2)
+        badge.create_oval(10, 4, 24, 18, outline="#BF5AF2", width=2)
+        badge.create_oval(11, 9, 15, 13, fill="#30D158", outline="")
+        badge.pack(side="left", padx=(0, 10))
 
-        text_box = tk.Frame(inner, bg="#141417")
+        text_box = tk.Frame(inner, bg="#151519")
         text_box.pack(side="left", fill="both", expand=True)
 
+        top_line = tk.Frame(text_box, bg="#151519")
+        top_line.pack(fill="x", anchor="w")
+
         primary_lbl = tk.Label(
-            text_box,
+            top_line,
             text=self._display[0],
             fg="#FFFFFF",
-            bg="#141417",
-            font=("Segoe UI", 10, "bold"),
+            bg="#151519",
+            font=("Segoe UI", 11, "bold"),
             anchor="w",
         )
-        primary_lbl.pack(fill="x", anchor="w")
+        primary_lbl.pack(side="left")
+
+        tag_lbl = tk.Label(
+            top_line,
+            text="  COMBINED",
+            fg="#0A84FF",
+            bg="#151519",
+            font=("Segoe UI", 7, "bold"),
+            anchor="w",
+        )
+        tag_lbl.pack(side="left", pady=(2, 0))
 
         secondary_lbl = tk.Label(
             text_box,
             text=self._display[1],
-            fg="#8E8E93",
-            bg="#141417",
-            font=("Segoe UI", 7),
+            fg="#A1A1AA",
+            bg="#151519",
+            font=("Segoe UI", 8),
             anchor="w",
+            pady=1,
         )
-        secondary_lbl.pack(fill="x", anchor="w")
+        secondary_lbl.pack(fill="x", anchor="w", pady=(1, 0))
+
+        actions_box = tk.Frame(inner, bg="#151519")
+        actions_box.pack(side="right", padx=(10, 0))
+
+        open_btn = tk.Label(
+            actions_box,
+            text="↗",
+            fg="#8E8E93",
+            bg="#151519",
+            font=("Segoe UI", 10, "bold"),
+            cursor="hand2",
+            padx=4,
+        )
+        open_btn.pack(side="left")
 
         close_btn = tk.Label(
-            inner,
+            actions_box,
             text="×",
             fg="#8E8E93",
-            bg="#141417",
+            bg="#151519",
             font=("Segoe UI", 11, "bold"),
             cursor="hand2",
             padx=4,
         )
-        close_btn.pack(side="right", padx=(4, 0))
+        close_btn.pack(side="left")
+
+        # Measure true DPI-scaled dimensions before positioning so text never clips
+        root.update_idletasks()
+        w = max(self.MIN_WIDTH, root.winfo_reqwidth() + 10)
+        h = max(self.MIN_HEIGHT, root.winfo_reqheight() + 4)
+
+        wa_left, wa_top, wa_right, wa_bottom = _get_work_area()
+        default_x = max(wa_left + 12, wa_right - w - 18)
+        default_y = max(wa_top + 12, wa_bottom - h - 18)
+
+        prefs = load_widget_prefs()
+        raw_x = prefs.get("x")
+        raw_y = prefs.get("y")
+        pos_x = int(raw_x) if isinstance(raw_x, int) and wa_left <= raw_x <= wa_right - 80 else default_x
+        pos_y = int(raw_y) if isinstance(raw_y, int) and wa_top <= raw_y <= wa_bottom - 40 else default_y
+
+        root.geometry(f"{w}x{h}+{pos_x}+{pos_y}")
+        root.update_idletasks()
+        _apply_win32_round_corners(root.winfo_id(), w, h, radius=24)
 
         drag_state = {"offset_x": 0, "offset_y": 0, "moved": False}
 
@@ -219,8 +287,8 @@ class DesktopMiniWidget:
             drag_state["moved"] = False
 
         def on_drag(event):
-            nx = max(0, min(screen_w - self.WIDTH, event.x_root - drag_state["offset_x"]))
-            ny = max(0, min(screen_h - self.HEIGHT, event.y_root - drag_state["offset_y"]))
+            nx = max(wa_left, min(wa_right - w, event.x_root - drag_state["offset_x"]))
+            ny = max(wa_top, min(wa_bottom - h, event.y_root - drag_state["offset_y"]))
             drag_state["moved"] = True
             root.geometry(f"+{nx}+{ny}")
 
@@ -233,6 +301,7 @@ class DesktopMiniWidget:
                 self._on_open_dashboard()
             except Exception:
                 pass
+            return "break"
 
         def on_hide(_event):
             self.set_enabled(False)
@@ -242,12 +311,17 @@ class DesktopMiniWidget:
                 pass
             return "break"
 
-        for w in (inner, dot, text_box, primary_lbl, secondary_lbl):
-            w.bind("<ButtonPress-1>", on_press)
-            w.bind("<B1-Motion>", on_drag)
-            w.bind("<ButtonRelease-1>", on_release)
-            w.bind("<Double-Button-1>", on_open)
+        for w_item in (inner, badge, text_box, top_line, primary_lbl, tag_lbl, secondary_lbl):
+            w_item.bind("<ButtonPress-1>", on_press)
+            w_item.bind("<B1-Motion>", on_drag)
+            w_item.bind("<ButtonRelease-1>", on_release)
+            w_item.bind("<Double-Button-1>", on_open)
+        open_btn.bind("<Button-1>", on_open)
+        open_btn.bind("<Enter>", lambda _e: open_btn.config(fg="#FFFFFF"))
+        open_btn.bind("<Leave>", lambda _e: open_btn.config(fg="#8E8E93"))
         close_btn.bind("<Button-1>", on_hide)
+        close_btn.bind("<Enter>", lambda _e: close_btn.config(fg="#FF453A"))
+        close_btn.bind("<Leave>", lambda _e: close_btn.config(fg="#8E8E93"))
 
         last_rendered = ("", "")
 
@@ -277,5 +351,17 @@ class DesktopMiniWidget:
                 root.destroy()
             except Exception:
                 pass
-            del primary_lbl, secondary_lbl, close_btn, dot, text_box, inner, root
+            del (
+                primary_lbl,
+                tag_lbl,
+                secondary_lbl,
+                open_btn,
+                close_btn,
+                badge,
+                top_line,
+                text_box,
+                actions_box,
+                inner,
+                root,
+            )
             gc.collect()

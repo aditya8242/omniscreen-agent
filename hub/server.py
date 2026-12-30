@@ -45,11 +45,13 @@ from hub.overlap import (
 from hub.dashboard import DASHBOARD_HTML
 from hub.network import get_active_lan_ip
 from hub.paths import get_bundle_assets_dir
+from hub.widget import load_widget_prefs, save_widget_prefs
 
 _tv_sensor_ref = None
 _lan_ip_override: Optional[str] = None
 _shutdown_callback: Optional[Callable[[], None]] = None
 _settings_callback: Optional[Callable[[Dict[str, Any]], None]] = None
+_widget_callback: Optional[Callable[[bool], None]] = None
 
 IPV4_RE = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$")
 
@@ -73,6 +75,11 @@ def set_shutdown_callback(cb: Optional[Callable[[], None]]):
 def set_settings_callback(cb: Optional[Callable[[Dict[str, Any]], None]]):
     global _settings_callback
     _settings_callback = cb
+
+
+def set_widget_callback(cb: Optional[Callable[[bool], None]]):
+    global _widget_callback
+    _widget_callback = cb
 
 
 def get_lan_ip() -> str:
@@ -207,6 +214,10 @@ class CategoryOverridePayload(BaseModel):
 
 
 class WeeklyReportPrefsPayload(BaseModel):
+    enabled: bool
+
+
+class WidgetPrefsPayload(BaseModel):
     enabled: bool
 
 
@@ -641,6 +652,23 @@ def save_settings(payload: SettingsPayload):
         "message": "Local preferences saved.",
         "settings": updated,
     }
+
+
+@app.get("/api/widget")
+def read_widget_prefs():
+    return {"enabled": bool(load_widget_prefs().get("enabled", False))}
+
+
+@app.post("/api/widget", dependencies=[Depends(require_localhost)])
+def save_widget_state(payload: WidgetPrefsPayload):
+    if _widget_callback:
+        try:
+            _widget_callback(payload.enabled)
+        except Exception:
+            pass
+    else:
+        save_widget_prefs(enabled=payload.enabled)
+    return {"status": "ok", "enabled": payload.enabled}
 
 
 @app.get("/api/weekly-report")

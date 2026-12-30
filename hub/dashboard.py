@@ -239,11 +239,19 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       margin-top: 4px;
     }
 
+    .hero-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
     .hero-goal-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      margin-top: 10px;
       padding: 4px 11px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.05);
@@ -255,6 +263,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       font-family: inherit;
       font-variant-numeric: tabular-nums;
       transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .hero-goal-pill.widget-active {
+      color: #30D158;
+      border-color: rgba(48, 209, 88, 0.35);
+      background: rgba(48, 209, 88, 0.10);
     }
 
     .hero-goal-pill:hover {
@@ -1666,7 +1680,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
 
       <div id="heroSub" class="hero-sub-text">Combined time across active devices today</div>
-      <button id="heroGoalPill" class="hero-goal-pill" onclick="openSettingsModal()" title="Click to customize your daily screen goal">Goal: 8h (0%)</button>
+      <div class="hero-pill-row">
+        <button id="heroGoalPill" class="hero-goal-pill" onclick="openSettingsModal()" title="Click to customize your daily screen goal">Goal: 8h (0%)</button>
+        <button id="heroWidgetPill" class="hero-goal-pill" onclick="toggleDesktopWidget()" title="Show or hide the compact always-on-top desktop mini-widget">Mini Widget: Off</button>
+      </div>
     </div>
 
     <!-- 3. Metric Comparison Grid -->
@@ -2045,6 +2062,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <label class="settings-toggle-row" for="inputWeeklyNotifications">
         <span>Sunday Weekly Report Notification</span>
         <input type="checkbox" id="inputWeeklyNotifications" checked>
+      </label>
+      <label class="settings-toggle-row" for="inputDesktopWidget">
+        <span>Floating Desktop Mini-Widget</span>
+        <input type="checkbox" id="inputDesktopWidget">
       </label>
       <div class="modal-actions">
         <button class="modal-btn modal-btn-cancel" onclick="closeSettingsModal()">Cancel</button>
@@ -3229,6 +3250,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const idleInput = document.getElementById("inputIdleTimeout");
       const leisureInput = document.getElementById("inputLeisureBudget");
       const weeklyToggle = document.getElementById("inputWeeklyNotifications");
+      const widgetToggle = document.getElementById("inputDesktopWidget");
       if (!modal) return;
 
       if (goalInput) goalInput.value = currentSettings.daily_goal_minutes;
@@ -3236,14 +3258,16 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       if (idleInput) idleInput.value = currentSettings.idle_timeout_minutes || 3;
       if (leisureInput) leisureInput.value = Number(currentSettings.leisure_alert_minutes) || 0;
       if (weeklyToggle) weeklyToggle.checked = Boolean(weeklyNotificationsEnabled);
+      if (widgetToggle) widgetToggle.checked = Boolean(desktopWidgetEnabled);
       syncIdlePresetHighlight();
       updateGoalPreview();
       modal.style.display = "flex";
 
       try {
-        const [res, wRes] = await Promise.all([
+        const [res, wRes, widRes] = await Promise.all([
           fetch("/api/settings", { cache: "no-store" }),
           fetch("/api/weekly-report", { cache: "no-store" }),
+          fetch("/api/widget", { cache: "no-store" }),
         ]);
         if (res.ok) {
           const data = await res.json();
@@ -3266,6 +3290,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             weeklyNotificationsEnabled = Boolean(wData.notifications_enabled);
             if (weeklyToggle) weeklyToggle.checked = weeklyNotificationsEnabled;
           }
+        }
+        if (widRes && widRes.ok) {
+          const widData = await widRes.json();
+          desktopWidgetEnabled = Boolean(widData.enabled);
+          if (widgetToggle) widgetToggle.checked = desktopWidgetEnabled;
+          syncWidgetPillUI();
         }
       } catch (e) {}
     }
@@ -3328,6 +3358,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ enabled: weeklyNotificationsEnabled }),
             });
+          }
+          const widgetToggle = document.getElementById("inputDesktopWidget");
+          if (widgetToggle) {
+            const nextWidgetState = Boolean(widgetToggle.checked);
+            if (nextWidgetState !== desktopWidgetEnabled) {
+              await setDesktopWidgetEnabled(nextWidgetState, true);
+            }
           }
           closeSettingsModal();
           showToast("Local preferences saved.");
@@ -3638,10 +3675,58 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       window.addEventListener("resize", stopFluidScroll, { passive: true });
     })();
 
+    let desktopWidgetEnabled = false;
+
+    function syncWidgetPillUI() {
+      const pill = document.getElementById("heroWidgetPill");
+      if (!pill) return;
+      pill.textContent = desktopWidgetEnabled ? "Mini Widget: On" : "Mini Widget: Off";
+      pill.classList.toggle("widget-active", desktopWidgetEnabled);
+    }
+
+    async function loadWidgetState() {
+      try {
+        const res = await fetch("/api/widget", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          desktopWidgetEnabled = Boolean(data.enabled);
+          syncWidgetPillUI();
+        }
+      } catch (e) {}
+    }
+
+    async function setDesktopWidgetEnabled(enabled, silent = false) {
+      try {
+        const res = await fetch("/api/widget", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: Boolean(enabled) }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          desktopWidgetEnabled = Boolean(data.enabled);
+          syncWidgetPillUI();
+          if (!silent) {
+            showToast(desktopWidgetEnabled ? "Floating widget shown." : "Floating widget hidden.");
+          }
+        } else if (res.status === 403 && !silent) {
+          showToast("Floating widget can only be toggled from the host PC.", true);
+        }
+      } catch (e) {
+        if (!silent) showToast("Could not connect to Reality Hub.", true);
+      }
+    }
+
+    async function toggleDesktopWidget() {
+      await setDesktopWidgetEnabled(!desktopWidgetEnabled, false);
+    }
+
     // Initial load and silent background refresh
     syncDateNavUI();
     calculateReality(true);
     loadTvStatus();
+    loadWidgetState();
+    window.addEventListener("focus", loadWidgetState);
     setInterval(() => calculateReality(true), 10000);
     setInterval(loadTvStatus, 20000);
   </script>

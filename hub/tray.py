@@ -280,6 +280,10 @@ class OmniScreenTray:
         self._widget.set_enabled(not self._widget.is_enabled())
         self._refresh_menu_safely(icon)
 
+    def set_widget_enabled(self, enabled: bool):
+        self._widget.set_enabled(enabled)
+        self._refresh_menu_safely()
+
     def _handle_open(self, icon, item):
         self._on_open_dashboard()
 

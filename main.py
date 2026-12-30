@@ -22,9 +22,10 @@ if str(BASE_DIR) not in sys.path:
 from hub.paths import get_user_data_dir, is_frozen
 from hub.database import init_db, get_settings
 from hub.network import get_active_lan_ip
-from hub.server import app, set_tv_sensor, set_lan_ip, set_shutdown_callback, set_settings_callback
+from hub.server import app, set_tv_sensor, set_lan_ip, set_shutdown_callback, set_settings_callback, set_widget_callback
 from hub.discovery import UDPDiscoveryResponder
 from hub.tray import OmniScreenTray, ensure_default_autostart_once, set_autostart
+from hub.widget import save_widget_prefs
 from agents.win32_agent import Win32ScreenAgent
 from agents.linux_agent import LinuxScreenAgent
 from agents.macos_agent import MacOSScreenAgent
@@ -312,6 +313,11 @@ def main():
             tray_ref[0].stop()
 
     set_shutdown_callback(trigger_shutdown)
+    set_widget_callback(
+        lambda enabled: tray_ref[0].set_widget_enabled(enabled)
+        if tray_ref[0] is not None
+        else save_widget_prefs(enabled=enabled)
+    )
 
     # 2. Start UDP Auto-Discovery Responder (Port 8766)
     discovery_responder = UDPDiscoveryResponder(hub_port=port, discovery_port=8766, lan_ip=None)

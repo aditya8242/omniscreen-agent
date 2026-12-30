@@ -917,3 +917,30 @@ def test_api_omnilock_leisure_budget_settings_and_reality(client):
     assert 'id="leisureBudgetBanner"' in dash_html
 
 
+def test_api_desktop_widget_endpoints_and_ui(client, tmp_path, monkeypatch):
+    from hub import server
+
+    monkeypatch.setattr("hub.widget.get_user_data_dir", lambda: tmp_path)
+    calls = []
+    server.set_widget_callback(lambda enabled: calls.append(enabled))
+    try:
+        assert client.get("/api/widget").json() == {"enabled": False}
+
+        res_on = client.post("/api/widget", json={"enabled": True})
+        assert res_on.status_code == 200
+        assert res_on.json() == {"status": "ok", "enabled": True}
+        assert calls == [True]
+
+        res_off = client.post("/api/widget", json={"enabled": False})
+        assert res_off.status_code == 200
+        assert res_off.json() == {"status": "ok", "enabled": False}
+        assert calls == [True, False]
+    finally:
+        server.set_widget_callback(None)
+
+    dash_html = client.get("/").text
+    assert 'id="heroWidgetPill"' in dash_html
+    assert 'id="inputDesktopWidget"' in dash_html
+    assert "toggleDesktopWidget" in dash_html
+
+
