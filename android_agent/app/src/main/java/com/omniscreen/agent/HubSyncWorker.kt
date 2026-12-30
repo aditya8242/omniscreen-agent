@@ -23,6 +23,7 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -156,27 +157,41 @@ object HubSyncWorker {
         }
     }
 
-    fun syncWithHub(context: Context, rawHubAddress: String): SyncResult {
-        val cleanHost = normalizeHostPort(rawHubAddress)
-        if (cleanHost.isEmpty()) {
-            return SyncResult(false, "Enter your PC Hub address or tap Auto-Detect PC Hub.")
+    private const val PREF_COMPLETED_PAST_DAYS = "completed_past_days"
+    private const val MAX_BACKFILL_DAYS = 6
+
+    private fun getDayBoundsAndKey(daysAgo: Int): Triple<Long, Long, String> {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.DAY_OF_YEAR, -daysAgo)
         }
+        val startMs = cal.timeInMillis
+        val key = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(startMs))
+        cal.add(Calendar.DAY_OF_YEAR, 1)
+        val endMs = cal.timeInMillis
+        return Triple(startMs, endMs, key)
+    }
 
-        val endpoint = "http://$cleanHost/api/sync"
-        val (intervals, _) = UsageExtractor.extractTodayUsage(context)
-
-        val deviceId = getOrGenerateStableDeviceId(context)
-        val deviceName = getResolvedDeviceName(context)
-        val startOfDaySeconds = UsageExtractor.getStartOfDayMs() / 1000.0
+    private fun postDaySync(
+        context: Context,
+        endpoint: String,
+        deviceId: String,
+        deviceName: String,
+        replaceDayStartSec: Double,
+        intervals: List<SessionInterval>,
+        cacheTodayReality: Boolean
+    ): SyncResult {
         val totalDurationSeconds = UsageExtractor.calculateMergedSeconds(intervals)
-
         var conn: HttpURLConnection? = null
         try {
             val rootJson = JSONObject().apply {
                 put("device_id", deviceId)
                 put("device_name", deviceName)
                 put("device_type", "android")
-                put("replace_day_start_ts", startOfDaySeconds)
+                put("replace_day_start_ts", replaceDayStartSec)
 
                 val sessionsArray = JSONArray()
                 for (item in intervals) {
@@ -227,13 +242,15 @@ object HubSyncWorker {
                             pcName = serverPcName
                             prefs.edit().putString("hub_pc_name", serverPcName).apply()
                         }
-                        val rObj = respJson.optJSONObject("reality")
-                        if (rObj != null) {
-                            realityObj = rObj
-                            prefs.edit()
-                                .putString("last_reality_json", rObj.toString())
-                                .putLong("last_reality_sync_ts", System.currentTimeMillis())
-                                .apply()
+                        if (cacheTodayReality) {
+                            val rObj = respJson.optJSONObject("reality")
+                            if (rObj != null) {
+                                realityObj = rObj
+                                prefs.edit()
+                                    .putString("last_reality_json", rObj.toString())
+                                    .putLong("last_reality_sync_ts", System.currentTimeMillis())
+                                    .apply()
+                            }
                         }
                     } catch (_: Exception) {
                         // Ignore optional response parse errors; sync itself succeeded
@@ -258,36 +275,97 @@ object HubSyncWorker {
         } catch (e: SocketTimeoutException) {
             return SyncResult(
                 false,
-                "Could not reach PC Hub at $cleanHost. Confirm OmniScreen is open on your PC and both devices share the same Wi-Fi.",
+                "Could not reach PC Hub at $endpoint. Confirm OmniScreen is open on your PC and both devices share the same Wi-Fi.",
                 reachable = false
             )
         } catch (e: ConnectException) {
             return SyncResult(
                 false,
-                "PC Hub is not accepting connections at $cleanHost. Start OmniScreen on your PC and try again.",
+                "PC Hub is not accepting connections. Start OmniScreen on your PC and try again.",
                 reachable = false
             )
         } catch (e: NoRouteToHostException) {
             return SyncResult(
                 false,
-                "PC at $cleanHost is not on your current Wi-Fi network. Tap Auto-Detect PC Hub to refresh.",
+                "PC is not on your current Wi-Fi network. Tap Auto-Detect PC Hub to refresh.",
                 reachable = false
             )
         } catch (e: UnknownHostException) {
             return SyncResult(
                 false,
-                "Invalid address '$cleanHost'. Tap Auto-Detect PC Hub or scan the QR code from your PC.",
+                "Invalid PC address. Tap Auto-Detect PC Hub or scan the QR code from your PC.",
                 reachable = false
             )
         } catch (e: Exception) {
             return SyncResult(
                 false,
-                "Could not connect to $cleanHost. Ensure OmniScreen is running on your PC and tap Auto-Detect PC Hub.",
+                "Could not connect to PC Hub. Ensure OmniScreen is running on your PC and try again.",
                 reachable = false
             )
         } finally {
             conn?.disconnect()
         }
+    }
+
+    fun syncWithHub(context: Context, rawHubAddress: String): SyncResult {
+        val cleanHost = normalizeHostPort(rawHubAddress)
+        if (cleanHost.isEmpty()) {
+            return SyncResult(false, "Enter your PC Hub address or tap Auto-Detect PC Hub.")
+        }
+
+        val endpoint = "http://$cleanHost/api/sync"
+        val deviceId = getOrGenerateStableDeviceId(context)
+        val deviceName = getResolvedDeviceName(context)
+        val prefs = context.getSharedPreferences("omniscreen_prefs", Context.MODE_PRIVATE)
+        val completedDays = (prefs.getStringSet(PREF_COMPLETED_PAST_DAYS, emptySet()) ?: emptySet())
+            .toMutableSet()
+
+        // Chronological backfill (oldest -> yesterday) catches missed weekend/travel days
+        // and late-night post-sync phone hours cleanly without touching older finalized days.
+        var backfilledCount = 0
+        for (daysAgo in MAX_BACKFILL_DAYS downTo 1) {
+            val (dayStartMs, dayEndMs, dayKey) = getDayBoundsAndKey(daysAgo)
+            if (dayKey in completedDays) continue
+
+            val (dayIntervals, _) = UsageExtractor.extractUsageRange(context, dayStartMs, dayEndMs)
+            if (dayIntervals.isNotEmpty()) {
+                val pastRes = postDaySync(
+                    context = context,
+                    endpoint = endpoint,
+                    deviceId = deviceId,
+                    deviceName = deviceName,
+                    replaceDayStartSec = dayStartMs / 1000.0,
+                    intervals = dayIntervals,
+                    cacheTodayReality = false
+                )
+                if (!pastRes.success) {
+                    return pastRes
+                }
+                backfilledCount++
+            }
+            if (dayIntervals.isNotEmpty() || AutoSyncJobService.hasUsageStatsPermission(context)) {
+                completedDays.add(dayKey)
+                val trimmed = completedDays.sorted().takeLast(14).toSet()
+                prefs.edit().putStringSet(PREF_COMPLETED_PAST_DAYS, trimmed).apply()
+            }
+        }
+
+        val (todayIntervals, _) = UsageExtractor.extractTodayUsage(context)
+        val startOfDaySeconds = UsageExtractor.getStartOfDayMs() / 1000.0
+        val todayResult = postDaySync(
+            context = context,
+            endpoint = endpoint,
+            deviceId = deviceId,
+            deviceName = deviceName,
+            replaceDayStartSec = startOfDaySeconds,
+            intervals = todayIntervals,
+            cacheTodayReality = true
+        )
+        if (todayResult.success && backfilledCount > 0) {
+            val dayLabel = if (backfilledCount == 1) "1 past day" else "$backfilledCount past days"
+            return todayResult.copy(message = "${todayResult.message} (+$dayLabel synced)")
+        }
+        return todayResult
     }
 
     /**

@@ -14,6 +14,7 @@ All notable changes to OmniScreen are documented in this file.
 - Python packaging metadata (`pyproject.toml` with `omniscreen` console entry point and `site-packages` user-data/asset path resolution in `hub/paths.py`) for `pip` / `pipx` and upcoming PyPI distribution.
 - Automatic PC Hub LAN re-discovery fallback on manual `Sync to PC Now` and background Wi-Fi `AutoSyncJobService` in Android when the PC's DHCP IP rotates (`HubSyncWorker.syncWithHubOrRediscover`).
 - Android 4x2 Home Screen Widget `Refresh` pill now triggers a background Wi-Fi PC sync via `goAsync()` alongside immediate local usage updates (`OmniScreenWidgetProvider.kt`).
+- Automatic chronological 6-day missed-day Android backfill (`HubSyncWorker.syncWithHub`) so weekend/travel/late-night phone usage fills the 7-day trend and Weekly Report once back on Wi-Fi.
 - Optional opt-in Desktop Floating Mini-Widget (`hub/widget.py`), toggleable via **Show Floating Widget** in the System Tray menu, displaying live combined screen time, overlap, and Focus Score in a draggable Obsidian pill.
 
 ## v0.9.6-beta (2026-12-28)
