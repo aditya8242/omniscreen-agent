@@ -10,6 +10,7 @@ import requests
 
 from hub.paths import is_frozen, get_bundle_assets_dir, get_user_data_dir
 from hub.database import update_weekly_report_prefs
+from hub.widget import DesktopMiniWidget
 
 logger = logging.getLogger("OmniTray")
 
@@ -121,6 +122,18 @@ class OmniScreenTray:
         self._worker_thread: Optional[threading.Thread] = None
         self._last_weekly_check_ts: float = 0.0
         self._last_leisure_notified_date: str = ""
+        self._widget = DesktopMiniWidget(
+            on_open_dashboard=on_open_dashboard,
+            on_visibility_change=lambda _enabled: self._refresh_menu_safely(),
+        )
+
+    def _refresh_menu_safely(self, icon=None):
+        target = icon or self._icon
+        if target:
+            try:
+                target.update_menu()
+            except Exception:
+                pass
 
     def _fetch_stats(self) -> Optional[Dict[str, Any]]:
         try:
@@ -236,6 +249,7 @@ class OmniScreenTray:
             stats = self._fetch_stats()
             if stats:
                 self._latest_stats = stats
+                self._widget.update_stats(stats)
                 menu_dirty = True
                 if self._icon:
                     try:
@@ -260,10 +274,11 @@ class OmniScreenTray:
     def _toggle_autostart(self, icon, item):
         current = is_autostart_enabled()
         set_autostart(not current)
-        try:
-            icon.update_menu()
-        except Exception:
-            pass
+        self._refresh_menu_safely(icon)
+
+    def _toggle_widget(self, icon, item):
+        self._widget.set_enabled(not self._widget.is_enabled())
+        self._refresh_menu_safely(icon)
 
     def _handle_open(self, icon, item):
         self._on_open_dashboard()
@@ -289,6 +304,11 @@ class OmniScreenTray:
                 self._toggle_autostart,
                 checked=lambda item: is_autostart_enabled(),
             ),
+            pystray.MenuItem(
+                "Show Floating Widget",
+                self._toggle_widget,
+                checked=lambda item: self._widget.is_enabled(),
+            ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit OmniScreen", self._handle_quit),
         )
@@ -302,6 +322,8 @@ class OmniScreenTray:
         )
 
         self._running = True
+        if self._widget.is_enabled():
+            self._widget.start()
         self._worker_thread = threading.Thread(target=self._stats_update_worker, daemon=True)
         self._worker_thread.start()
 
@@ -310,6 +332,7 @@ class OmniScreenTray:
 
     def stop(self):
         self._running = False
+        self._widget.stop()
         if self._icon:
             try:
                 self._icon.stop()

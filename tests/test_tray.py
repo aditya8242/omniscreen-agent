@@ -426,3 +426,21 @@ def test_tray_omnilock_leisure_budget_notifies_once_per_day():
     # Next calendar day triggers cleanly again
     assert tray.maybe_notify_leisure_budget(over_stats, now=datetime(2026, 12, 29, 11, 0)) is True
     assert tray._icon.notify.call_count == 2
+
+
+def test_tray_toggle_floating_widget(tmp_path, monkeypatch):
+    monkeypatch.setattr("hub.widget.get_user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr("hub.widget.DesktopMiniWidget.start", lambda self: True)
+    monkeypatch.setattr("hub.widget.DesktopMiniWidget.stop_window", lambda self: None)
+
+    tray = OmniScreenTray(on_open_dashboard=lambda: None, on_quit=lambda: None)
+    mock_icon = MagicMock()
+    tray._icon = mock_icon
+
+    assert tray._widget.is_enabled() is False
+    tray._toggle_widget(mock_icon, None)
+    assert tray._widget.is_enabled() is True
+    assert mock_icon.update_menu.called
+
+    tray._toggle_widget(mock_icon, None)
+    assert tray._widget.is_enabled() is False

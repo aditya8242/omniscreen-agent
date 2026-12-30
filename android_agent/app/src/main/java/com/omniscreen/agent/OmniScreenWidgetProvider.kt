@@ -11,6 +11,7 @@ import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.concurrent.thread
 
 class OmniScreenWidgetProvider : AppWidgetProvider() {
 
@@ -136,6 +137,30 @@ class OmniScreenWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action == ACTION_WIDGET_REFRESH) {
             refreshAllWidgets(context)
+            val appCtx = context.applicationContext
+            if (!AutoSyncJobService.hasUsageStatsPermission(appCtx)) {
+                return
+            }
+            val pendingResult = goAsync()
+            thread(isDaemon = true) {
+                try {
+                    val prefs = appCtx.getSharedPreferences("omniscreen_prefs", Context.MODE_PRIVATE)
+                    val savedHost = HubSyncWorker.normalizeHostPort(prefs.getString("hub_address", "") ?: "")
+                    val result = HubSyncWorker.syncWithHubOrRediscover(appCtx, savedHost)
+                    if (result.success) {
+                        AutoSyncJobService.syncSchedule(appCtx)
+                        refreshAllWidgets(appCtx)
+                    }
+                } catch (_: Exception) {
+                    // Local widget stats already refreshed; retry silently on next tap or scheduled sync
+                } finally {
+                    try {
+                        pendingResult.finish()
+                    } catch (_: Exception) {
+                        // Ignore already-finished PendingResult
+                    }
+                }
+            }
         }
     }
 }
