@@ -118,11 +118,18 @@ object WeeklyReportHelper {
             thisWeekSec += UsageExtractor.calculateMergedSeconds(intervals)
         }
 
+        val todayStart = thisMondayStart + (daysElapsed - 1) * oneDayMs
+        val elapsedTodayMs = (nowMs - todayStart).coerceIn(0L, oneDayMs)
+
         var prevWeekSec = 0.0
         var prevActiveDays = 0
         for (i in 0 until daysElapsed) {
             val dStart = prevMondayStart + i * oneDayMs
-            val dEnd = dStart + oneDayMs
+            val dEnd = if (i == daysElapsed - 1) {
+                minOf(dStart + oneDayMs, dStart + elapsedTodayMs)
+            } else {
+                dStart + oneDayMs
+            }
             val (intervals, _) = UsageExtractor.extractUsageRange(context, dStart, dEnd)
             val daySec = UsageExtractor.calculateMergedSeconds(intervals)
             if (daySec >= 60.0) {
@@ -170,7 +177,7 @@ object WeeklyReportHelper {
         )
 
         val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 20)
+            set(Calendar.HOUR_OF_DAY, 8)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
@@ -196,7 +203,7 @@ object WeeklyReportHelper {
     ): Boolean {
         if (!isEnabled(context)) return false
         val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
-        if (!force && (cal.get(Calendar.DAY_OF_WEEK) != Calendar.SUNDAY || cal.get(Calendar.HOUR_OF_DAY) < 18)) {
+        if (!force && (cal.get(Calendar.DAY_OF_WEEK) != Calendar.SUNDAY || cal.get(Calendar.HOUR_OF_DAY) < 8)) {
             return false
         }
         if (Build.VERSION.SDK_INT >= 33) {

@@ -217,9 +217,9 @@ class OmniScreenTray:
             return False
 
     def maybe_notify_weekly_report(self, now: Optional[datetime] = None) -> bool:
-        """Fire a single Sunday-evening tray notification once per ISO week when enabled."""
+        """Fire a single Sunday-morning tray notification (from 08:00 local) once per ISO week when enabled."""
         current = now or datetime.now()
-        if current.weekday() != 6 or current.hour < 18:
+        if current.weekday() != 6 or current.hour < 8:
             return False
         if not self._icon or not hasattr(self._icon, "notify"):
             return False

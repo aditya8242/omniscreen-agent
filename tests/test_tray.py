@@ -233,7 +233,7 @@ def test_load_tray_image_asset_and_fallback(tmp_path, monkeypatch):
 
 
 def test_tray_weekly_report_notification_sunday_only(monkeypatch):
-    """Verify Sunday evening tray alert fires once per ISO week when enabled."""
+    """Verify Sunday morning (from 08:00) tray alert fires once per ISO week when enabled."""
     from datetime import datetime
     from unittest.mock import MagicMock
 
@@ -258,11 +258,11 @@ def test_tray_weekly_report_notification_sunday_only(monkeypatch):
     monkeypatch.setattr("hub.tray.requests.get", lambda *a, **kw: mock_resp)
 
     # Not Sunday -> skips
-    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 24, 20, 0)) is False
-    # Sunday morning (< 18:00) -> skips
-    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 11, 0)) is False
-    # Sunday evening (>= 18:00) -> fires once
-    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 19, 30)) is True
+    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 24, 9, 0)) is False
+    # Sunday early morning (< 08:00) -> skips
+    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 7, 30)) is False
+    # Sunday morning (>= 08:00) -> fires once
+    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 8, 30)) is True
     tray._icon.notify.assert_called_once_with(
         "You've used your screens 20 minutes less than last week",
         title="OmniScreen Weekly Report",
@@ -271,7 +271,7 @@ def test_tray_weekly_report_notification_sunday_only(monkeypatch):
 
     # Already notified for this week -> deduplicated
     mock_resp.json.return_value["last_notified_week"] = "2026-W52"
-    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 20, 0)) is False
+    assert tray.maybe_notify_weekly_report(now=datetime(2026, 12, 27, 9, 0)) is False
     assert tray._icon.notify.call_count == 1
 
 
