@@ -3,10 +3,12 @@ import os
 import json
 import time
 import atexit
+import signal
 import socket
 import logging
 from logging.handlers import RotatingFileHandler
 import threading
+from typing import Optional
 import subprocess
 from pathlib import Path
 import shutil
@@ -250,6 +252,65 @@ def cleanup_local_installation(port: int = 8765, purge_data: bool = False) -> di
     }
 
 
+def _parse_hub_url(argv: list[str]) -> Optional[str]:
+    """Extract optional remote Hub URL from --hub-url CLI flag or OMNISCREEN_HUB_URL env."""
+    raw = None
+    for idx, arg in enumerate(argv):
+        if arg.startswith("--hub-url="):
+            raw = arg.split("=", 1)[1]
+            break
+        if arg == "--hub-url" and idx + 1 < len(argv):
+            raw = argv[idx + 1]
+            break
+    if raw is None:
+        raw = os.environ.get("OMNISCREEN_HUB_URL", "")
+    cleaned = raw.strip().rstrip("/")
+    return cleaned or None
+
+
+def _install_stop_signals(stop_event: threading.Event, on_stop=None) -> None:
+    """Translate SIGINT/SIGTERM into clean shutdown event triggers (used in headless/Docker)."""
+    def _handle(_signum, _frame):
+        stop_event.set()
+        if on_stop is not None:
+            on_stop()
+
+    for sig_name in ("SIGINT", "SIGTERM"):
+        sig = getattr(signal, sig_name, None)
+        if sig is not None:
+            try:
+                signal.signal(sig, _handle)
+            except Exception:
+                pass
+
+
+def _run_remote_agent_only(hub_url: str, headless: bool) -> None:
+    """Run only Engine A (desktop usage agent) forwarding sessions to a remote LAN/Docker Hub."""
+    if not hub_url.startswith(("http://", "https://")):
+        raise ValueError(f"Invalid --hub-url '{hub_url}'; expected http:// or https://")
+
+    shutdown_event = threading.Event()
+    _install_stop_signals(shutdown_event)
+
+    desktop_agent = create_desktop_agent(
+        hub_url=hub_url,
+        idle_threshold_seconds=180.0,
+    )
+    atexit.register(desktop_agent.flush_now)
+    desktop_agent.start_background()
+    _safe_print(f"[AGENT ACTIVE] Forwarding desktop usage to remote Hub: {hub_url}")
+    logger.info(f"Remote desktop agent started -> {hub_url}")
+
+    try:
+        while not shutdown_event.is_set():
+            shutdown_event.wait(0.5)
+    except KeyboardInterrupt:
+        logger.info("Shutdown signal received.")
+    finally:
+        desktop_agent.stop()
+        _safe_print("[SHUTDOWN] Remote desktop agent stopped cleanly.")
+
+
 def main():
     port = 8765
     if "--version" in sys.argv or "-V" in sys.argv:
@@ -274,7 +335,16 @@ def main():
 
     local_url = f"http://127.0.0.1:{port}"
     background_only = "--background" in sys.argv
-    headless = "--headless" in sys.argv or os.environ.get("OMNISCREEN_HEADLESS") == "1"
+    hub_only = "--hub-only" in sys.argv or os.environ.get("OMNISCREEN_HUB_ONLY") == "1"
+    headless = hub_only or "--headless" in sys.argv or os.environ.get("OMNISCREEN_HEADLESS") == "1"
+    remote_hub_url = _parse_hub_url(sys.argv[1:])
+
+    if remote_hub_url:
+        try:
+            _run_remote_agent_only(remote_hub_url, headless=headless)
+        except ValueError as e:
+            _safe_print(f"[ERROR] {e}")
+        return
 
     # Single-instance behavior: if OmniScreen is already running in the tray,
     # simply open the Dashboard window cleanly instead of erroring out!
@@ -292,7 +362,8 @@ def main():
 
     # 1. Initialize persistent SQLite storage & optional first-run Windows startup entry
     init_db()
-    ensure_default_autostart_once()
+    if not headless:
+        ensure_default_autostart_once()
     if sys.platform == "win32":
         try:
             import psutil
@@ -338,46 +409,54 @@ def main():
     _safe_print(f"\n[HUB ACTIVE] Local URL:   {local_url}")
     _safe_print(f"[HUB ACTIVE] Network LAN: http://{lan_ip}:{port}")
     _safe_print(f"[PAIRING]    QR Handoff:  http://{lan_ip}:{port}/pair")
-    _safe_print("--> Running quietly in System Tray. Right-click tray icon to open or quit.\n")
+    if hub_only:
+        _safe_print("--> Running Hub-only server mode (remote devices sync via LAN /api/sync).\n")
+    else:
+        _safe_print("--> Running quietly in System Tray. Right-click tray icon to open or quit.\n")
 
-    # 4. Start Engine A: Desktop OS Agent (Windows / macOS / Linux)
-    initial_settings = get_settings()
-    idle_mins = max(1, int(initial_settings.get("idle_timeout_minutes", 3)))
-    desktop_agent = create_desktop_agent(
-        hub_url=local_url,
-        idle_threshold_seconds=float(idle_mins * 60),
-    )
-    set_settings_callback(
-        lambda s: desktop_agent.set_idle_threshold_seconds(
-            max(1, int(s.get("idle_timeout_minutes", 3))) * 60.0
+    desktop_agent = None
+    tv_sensor = None
+
+    if not hub_only:
+        # 4. Start Engine A: Desktop OS Agent (Windows / macOS / Linux)
+        initial_settings = get_settings()
+        idle_mins = max(1, int(initial_settings.get("idle_timeout_minutes", 3)))
+        desktop_agent = create_desktop_agent(
+            hub_url=local_url,
+            idle_threshold_seconds=float(idle_mins * 60),
         )
-    )
-    desktop_agent.start_background()
+        set_settings_callback(
+            lambda s: desktop_agent.set_idle_threshold_seconds(
+                max(1, int(s.get("idle_timeout_minutes", 3))) * 60.0
+            )
+        )
+        desktop_agent.start_background()
 
-    # 5. Start Engine C: Smart TV Network Presence Sensor
-    tv_sensor = SmartTVSensor(hub_url=local_url)
-    set_tv_sensor(tv_sensor)
-    tv_sensor.start_background()
+        # 5. Start Engine C: Smart TV Network Presence Sensor
+        tv_sensor = SmartTVSensor(hub_url=local_url)
+        set_tv_sensor(tv_sensor)
+        tv_sensor.start_background()
 
-    # Ensure final flush happens even on sudden desktop shutdown/logoff
-    def _emergency_flush():
-        try:
-            desktop_agent.flush_now()
-            tv_sensor.flush_now()
-        except Exception:
-            pass
+        # Ensure final flush happens even on sudden desktop shutdown/logoff
+        def _emergency_flush():
+            try:
+                desktop_agent.flush_now()
+                tv_sensor.flush_now()
+            except Exception:
+                pass
 
-    atexit.register(_emergency_flush)
+        atexit.register(_emergency_flush)
 
     def open_dashboard():
         launch_apple_desktop_window(f"{local_url}/")
 
-    # 6. Headless test mode vs. End-User System Tray Background Mode
+    # 6. Headless server mode vs. End-User System Tray Background Mode
     if headless:
+        _install_stop_signals(shutdown_event, on_stop=trigger_shutdown)
         _safe_print("[HUB RUNNING] Headless mode active. Press Ctrl+C to stop OmniScreen.")
         try:
             while not shutdown_event.is_set():
-                time.sleep(0.5)
+                shutdown_event.wait(0.5)
         except KeyboardInterrupt:
             logger.info("Shutdown signal received.")
     else:
@@ -392,7 +471,7 @@ def main():
         if not tray_started:
             try:
                 while not shutdown_event.is_set():
-                    time.sleep(0.5)
+                    shutdown_event.wait(0.5)
             except KeyboardInterrupt:
                 logger.info("Shutdown signal received.")
 
@@ -400,8 +479,10 @@ def main():
     _safe_print("\n[SHUTDOWN] Gracefully stopping OmniScreen services...")
     logger.info("Gracefully stopping OmniScreen services...")
     discovery_responder.stop()
-    desktop_agent.stop()
-    tv_sensor.stop()
+    if desktop_agent is not None:
+        desktop_agent.stop()
+    if tv_sensor is not None:
+        tv_sensor.stop()
     server_thread.stop()
     time.sleep(0.4)
     _safe_print("[SHUTDOWN] All services stopped. Port 8765 & 8766 freed. Goodbye.")

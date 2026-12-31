@@ -25,3 +25,19 @@ jobs:
 
       - name: Run unit, integration, and security tests
         run: python -m pytest tests -v
+
+      - name: Validate Compose config and smoke-test Docker Hub image
+        run: |
+          docker compose config -q
+          docker build -t omniscreen-hub:ci .
+          docker run -d --name omniscreen-ci -p 127.0.0.1:8765:8765 omniscreen-hub:ci
+          trap "docker rm -f omniscreen-ci || true" EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/api/status; then
+              echo ""
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs omniscreen-ci
+          exit 1

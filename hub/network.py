@@ -1,3 +1,4 @@
+import os
 import socket
 
 
@@ -5,8 +6,17 @@ def get_active_lan_ip() -> str:
     """
     Detects the PC's currently active local Wi-Fi or Ethernet IPv4 address.
     Uses a non-sending UDP connect probe so zero packets leave the machine.
+    Respects OMNISCREEN_LAN_IP when set (useful behind Docker bridge NAT).
     Falls back safely to 127.0.0.1 only when completely offline.
     """
+    override_ip = (os.environ.get("OMNISCREEN_LAN_IP") or "").strip()
+    if override_ip:
+        try:
+            socket.inet_aton(override_ip)
+            return override_ip
+        except OSError:
+            pass
+
     candidates = ["10.255.255.255", "192.168.255.255", "172.31.255.255", "8.8.8.8"]
     for dest in candidates:
         try:

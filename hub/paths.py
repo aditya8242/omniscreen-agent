@@ -50,10 +50,14 @@ def _os_user_data_dir() -> Path:
 def get_user_data_dir() -> Path:
     """
     Returns persistent user data directory for SQLite DB, config.json, logs, and browser profile.
+    - Respects OMNISCREEN_DATA_DIR when explicitly set (used in containers / custom installs).
     - When packaged as OmniScreen.exe or installed via pip/pipx: OS-standard app data directory.
     - When running from Python source checkout: <project_root>/data.
     """
-    if is_frozen() or is_installed_package():
+    custom_dir = (os.environ.get("OMNISCREEN_DATA_DIR") or "").strip()
+    if custom_dir:
+        data_dir = Path(custom_dir).expanduser()
+    elif is_frozen() or is_installed_package():
         data_dir = _os_user_data_dir()
     else:
         data_dir = get_project_root() / "data"

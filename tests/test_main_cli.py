@@ -133,3 +133,106 @@ def test_standard_window_geometry_and_launch_flags(monkeypatch, tmp_path):
     assert len(launched_cmds) == 1
     assert "--window-size=580,780" in launched_cmds[0]
     assert "--window-position=478,36" in launched_cmds[0]
+
+
+def test_env_overrides_for_data_dir_and_lan_ip(monkeypatch, tmp_path):
+    from hub import database, network, paths
+
+    custom_dir = tmp_path / "container_data"
+    monkeypatch.setenv("OMNISCREEN_DATA_DIR", str(custom_dir))
+    assert paths.get_user_data_dir() == custom_dir
+    assert custom_dir.exists()
+    assert database.get_db_path() == custom_dir / "omniscreen.db"
+
+    monkeypatch.setenv("OMNISCREEN_LAN_IP", "192.168.1.77")
+    assert network.get_active_lan_ip() == "192.168.1.77"
+
+    monkeypatch.setenv("OMNISCREEN_LAN_IP", "not-an-ip")
+    assert network.get_active_lan_ip() != "not-an-ip"
+
+
+def test_hub_only_mode_skips_desktop_agent_and_tv_sensor(monkeypatch, tmp_path):
+    from unittest.mock import MagicMock
+
+    captured = {"init_db": 0, "autostart": 0, "uvicorn": None, "discovery": 0, "agent": 0, "tv": 0}
+    monkeypatch.setattr(sys, "argv", ["main.py", "--hub-only"])
+    monkeypatch.setattr(main, "is_port_in_use", lambda port: False)
+    monkeypatch.setattr(main, "get_user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(main, "get_active_lan_ip", lambda: "192.168.1.50")
+    monkeypatch.setattr(main, "init_db", lambda: captured.__setitem__("init_db", captured["init_db"] + 1))
+    monkeypatch.setattr(
+        main,
+        "ensure_default_autostart_once",
+        lambda: captured.__setitem__("autostart", captured["autostart"] + 1),
+    )
+    monkeypatch.setattr(main, "wait_for_hub_ready", lambda url, timeout_sec=8.0: True)
+
+    shutdown_cb = []
+    monkeypatch.setattr(main, "set_shutdown_callback", lambda cb: shutdown_cb.append(cb))
+
+    class FakeDiscovery:
+        def __init__(self, **kw):
+            captured["discovery"] += 1
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+    class FakeUvicorn:
+        def __init__(self, host, port):
+            captured["uvicorn"] = (host, port)
+
+        def start(self):
+            # Trigger immediate shutdown cleanly right after startup
+            if shutdown_cb:
+                shutdown_cb[0]()
+
+        def stop(self):
+            pass
+
+    monkeypatch.setattr(main, "UDPDiscoveryResponder", FakeDiscovery)
+    monkeypatch.setattr(main, "UvicornServerThread", FakeUvicorn)
+    monkeypatch.setattr(
+        main,
+        "create_desktop_agent",
+        lambda **kw: captured.__setitem__("agent", captured["agent"] + 1) or MagicMock(),
+    )
+    monkeypatch.setattr(
+        main,
+        "SmartTVSensor",
+        lambda **kw: captured.__setitem__("tv", captured["tv"] + 1) or MagicMock(),
+    )
+
+    main.main()
+    assert captured["init_db"] == 1
+    assert captured["discovery"] == 1
+    assert captured["uvicorn"] == ("0.0.0.0", 8765)
+    assert captured["autostart"] == 0
+    assert captured["agent"] == 0
+    assert captured["tv"] == 0
+
+
+def test_remote_hub_url_runs_desktop_agent_only(monkeypatch, capsys):
+    agent_calls = []
+
+    class FakeAgent:
+        def start_background(self):
+            agent_calls.append("start")
+
+        def flush_now(self):
+            agent_calls.append("flush")
+
+        def stop(self):
+            agent_calls.append("stop")
+
+    monkeypatch.setattr(main, "_install_stop_signals", lambda ev, on_stop=None: ev.set())
+    monkeypatch.setattr(main, "create_desktop_agent", lambda **kw: agent_calls.append(kw["hub_url"]) or FakeAgent())
+    monkeypatch.setattr(sys, "argv", ["main.py", "--hub-url=http://192.168.1.50:8765/"])
+    main.main()
+    assert agent_calls == ["http://192.168.1.50:8765", "start", "stop"]
+
+    monkeypatch.setattr(sys, "argv", ["main.py", "--hub-url", "ftp://bad"])
+    main.main()
+    assert "[ERROR] Invalid --hub-url" in capsys.readouterr().out

@@ -116,6 +116,13 @@ scoop bucket add omniscreen https://github.com/aditya8242/scoop-omniscreen
 scoop install omniscreen
 ```
 
+**Or self-host 24/7 via Docker (`Raspberry Pi / NAS / Home Server`):**
+```bash
+docker compose up -d
+# Forward desktop laptop usage from Windows, macOS, or Linux to your self-hosted Hub:
+omniscreen --hub-url http://<SERVER_LAN_IP>:8765
+```
+
 ---
 
 ## Architectural Principles

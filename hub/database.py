@@ -21,6 +21,8 @@ def get_db_path(custom_path: Optional[str] = None) -> Path:
         p = Path(custom_path)
     elif os.environ.get("OMNISCREEN_DB_PATH"):
         p = Path(os.environ["OMNISCREEN_DB_PATH"])
+    elif os.environ.get("OMNISCREEN_DATA_DIR"):
+        p = get_user_data_dir() / "omniscreen.db"
     else:
         p = DEFAULT_DB_PATH
     p.parent.mkdir(parents=True, exist_ok=True)

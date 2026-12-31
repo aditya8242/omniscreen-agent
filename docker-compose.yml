@@ -1,0 +1,22 @@
+services:
+  omniscreen-hub:
+    build: .
+    image: omniscreen-hub:latest
+    container_name: omniscreen-hub
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+      - "8766:8766/udp"
+    # Linux hosts can switch to `network_mode: host` (and remove `ports:`)
+    # so Android Auto-Detect UDP broadcast discovery works across the LAN automatically.
+    # On Windows/macOS Docker Desktop, set OMNISCREEN_LAN_IP to your host LAN IP below.
+    environment:
+      - TZ=${TZ:-UTC}
+      - OMNISCREEN_DATA_DIR=/data
+      - OMNISCREEN_HUB_ONLY=1
+      # - OMNISCREEN_LAN_IP=192.168.1.50
+    volumes:
+      - omniscreen_data:/data
+
+volumes:
+  omniscreen_data:
