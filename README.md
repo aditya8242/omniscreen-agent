@@ -55,7 +55,11 @@
 pipx install omniscreen-agent && omniscreen
 ```
 
-**Windows ([Scoop](https://scoop.sh) portable install) or [Direct ZIP + Signed Android APK](#downloads-public-beta-v096):**
+**Windows ([Winget](https://github.com/microsoft/winget-pkgs/pull/484718) / [Scoop](https://scoop.sh)) or [Direct ZIP + Signed Android APK](#downloads-public-beta-v096):**
+```powershell
+winget install omniscreen
+```
+Or via Scoop:
 ```powershell
 scoop bucket add omniscreen https://github.com/aditya8242/scoop-omniscreen && scoop install omniscreen
 ```
@@ -110,8 +114,10 @@ pipx install omniscreen-agent
 omniscreen
 ```
 
-**Or install on Windows via [Scoop](https://scoop.sh) (`aditya8242/scoop-omniscreen`):**
+**Or install on Windows via [Winget](https://github.com/microsoft/winget-pkgs/pull/484718) or [Scoop](https://scoop.sh):**
 ```powershell
+winget install omniscreen
+# or via Scoop:
 scoop bucket add omniscreen https://github.com/aditya8242/scoop-omniscreen
 scoop install omniscreen
 ```
