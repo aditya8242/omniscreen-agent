@@ -2,6 +2,14 @@
 
 All notable changes to OmniScreen are documented in this file.
 
+## Unreleased
+
+### Added
+- `Personal` vs `Shared` Smart TV tracking mode (`POST /api/tv/mode`, `POST /api/tv/watch`) and localhost-only single-day session cleanup (`POST /api/device/clear-day` + `Clear Day` UI button, `#67`).
+- Optional `--json` structured diagnostics output on `main.py --check` (`#70`, `@nourddinak`).
+
+---
+
 ## v0.9.8-beta (2027-01-01)
 
 ### Added
