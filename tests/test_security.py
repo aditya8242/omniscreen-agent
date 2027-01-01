@@ -122,3 +122,10 @@ def test_post_weekly_report_prefs_blocks_non_localhost_client(isolated_db):
     res_post = remote_client.post("/api/weekly-report/preferences", json={"enabled": False})
     assert res_post.status_code == 403
     assert remote_client.get("/api/weekly-report").json()["notifications_enabled"] is True
+
+
+def test_post_tv_and_clear_day_blocks_non_localhost_client(isolated_db):
+    remote_client = TestClient(app, client=("192.168.1.42", 54321))
+    assert remote_client.post("/api/device/clear-day", json={"device_id": "tv_1", "date": "2026-12-31"}).status_code == 403
+    assert remote_client.post("/api/tv/mode", json={"device_id": "tv_1", "tracking_mode": "shared"}).status_code == 403
+    assert remote_client.post("/api/tv/watch", json={"device_id": "tv_1", "watching": True}).status_code == 403

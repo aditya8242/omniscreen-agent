@@ -26,6 +26,7 @@ from hub.database import (
     get_all_devices,
     rename_device,
     delete_device,
+    clear_device_day_sessions,
     get_settings,
     update_settings,
     get_app_category_overrides,
@@ -181,9 +182,24 @@ class DeviceDeletePayload(BaseModel):
     device_id: Optional[str] = Field(default=None, max_length=64)
 
 
+class DeviceClearDayPayload(BaseModel):
+    device_id: Optional[str] = Field(default=None, max_length=64)
+    date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
 class ManualTVPayload(BaseModel):
     device_name: Optional[str] = Field(default=None, max_length=80)
     ip_address: str = Field(..., min_length=7, max_length=15)
+
+
+class TvModePayload(BaseModel):
+    device_id: str = Field(..., min_length=1, max_length=64)
+    tracking_mode: Literal["personal", "shared"]
+
+
+class TvWatchPayload(BaseModel):
+    device_id: str = Field(..., min_length=1, max_length=64)
+    watching: bool
 
 
 class SettingsPayload(BaseModel):
@@ -922,11 +938,58 @@ def api_delete_device(
     }
 
 
+@app.post("/api/device/clear-day", dependencies=[Depends(require_localhost)])
+def api_clear_device_day(
+    device_id: Optional[str] = Query(None),
+    date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    body: Optional[DeviceClearDayPayload] = None,
+):
+    target_id = (device_id or (body.device_id if body else None) or "").strip()
+    target_date = (date or (body.date if body else None) or datetime.now().strftime("%Y-%m-%d")).strip()
+    if not target_id:
+        raise HTTPException(status_code=400, detail="No device was selected for clearing.")
+    try:
+        datetime.strptime(target_date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format; expected YYYY-MM-DD.")
+
+    deleted = clear_device_day_sessions(target_id, target_date)
+    if deleted is None:
+        raise HTTPException(status_code=404, detail="This device could not be found in the Hub.")
+    return {
+        "status": "ok",
+        "device_id": target_id,
+        "date": target_date,
+        "deleted_sessions": deleted,
+        "message": f"Cleared {target_date} sessions for {target_id}.",
+    }
+
+
 @app.get("/api/tv/status")
 def get_tv_status():
     if _tv_sensor_ref:
         return {"tvs": _tv_sensor_ref.get_status_summary()}
     return {"tvs": []}
+
+
+@app.post("/api/tv/mode", dependencies=[Depends(require_localhost)])
+def set_tv_mode(payload: TvModePayload):
+    if not _tv_sensor_ref:
+        raise HTTPException(status_code=503, detail="Smart TV monitor is not initialized.")
+    updated = _tv_sensor_ref.set_tv_tracking_mode(payload.device_id.strip(), payload.tracking_mode)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Smart TV configuration not found.")
+    return {"status": "ok", "tv": updated}
+
+
+@app.post("/api/tv/watch", dependencies=[Depends(require_localhost)])
+def set_tv_watch(payload: TvWatchPayload):
+    if not _tv_sensor_ref:
+        raise HTTPException(status_code=503, detail="Smart TV monitor is not initialized.")
+    updated = _tv_sensor_ref.set_manual_watch(payload.device_id.strip(), payload.watching)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Smart TV configuration not found.")
+    return {"status": "ok", "tv": updated}
 
 
 @app.post("/api/tv/scan", dependencies=[Depends(require_localhost)])

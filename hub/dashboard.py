@@ -1881,6 +1881,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;" id="tvDetails">
         Click Scan Wi-Fi while your Smart TV is turned on, or add its local IP manually.
       </div>
+      <div id="tvControlsRow" style="display: none; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px;">
+        <button type="button" class="btn-meta" id="btnTvModeToggle" onclick="togglePrimaryTvMode()">Mode: Personal (Auto)</button>
+        <button type="button" class="btn-meta" id="btnTvWatchToggle" style="display: none;" onclick="togglePrimaryTvWatch()">I'm Watching TV</button>
+      </div>
     </div>
 
     <!-- 7. Primary Action Button -->
@@ -2614,6 +2618,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             <div class="device-meta-actions">
               <span>ID: ${escapeHtml(dev.device_id)}</span>
               <div>
+                ${type === "tv" ? `<button class="btn-meta" data-action="clear-day" data-id="${escapeHtml(dev.device_id)}">Clear Day</button>` : ""}
                 <button class="btn-meta" data-action="rename" data-id="${escapeHtml(dev.device_id)}">Rename</button>
                 <button class="btn-meta btn-danger" data-action="delete" data-id="${escapeHtml(dev.device_id)}">Remove</button>
               </div>
@@ -2627,8 +2632,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           const did = btn.getAttribute("data-id");
           const dev = devicesById[did];
           const dname = dev ? dev.device_name : did;
-          if (btn.getAttribute("data-action") === "rename") {
+          const action = btn.getAttribute("data-action");
+          if (action === "rename") {
             openRenameModal(did, dname);
+          } else if (action === "clear-day") {
+            clearDeviceSelectedDay(did, dname);
           } else {
             openDeleteModal(did, dname);
           }
@@ -3106,6 +3114,73 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       }
     }
 
+    let primaryTvState = null;
+
+    async function clearDeviceSelectedDay(deviceId, deviceName) {
+      const targetDate = (latestRealityData && latestRealityData.date) ? latestRealityData.date : selectedDate;
+      try {
+        const res = await fetch("/api/device/clear-day", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ device_id: deviceId, date: targetDate }),
+        });
+        if (res.ok) {
+          showToast(`Cleared ${targetDate} sessions for ${deviceName}.`);
+          calculateReality();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          showToast(err.detail || "Could not clear TV sessions.", true);
+        }
+      } catch (e) {
+        showToast("Cannot reach Reality Hub.", true);
+      }
+    }
+
+    async function togglePrimaryTvMode() {
+      if (!primaryTvState) return;
+      const nextMode = primaryTvState.tracking_mode === "shared" ? "personal" : "shared";
+      try {
+        const res = await fetch("/api/tv/mode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ device_id: primaryTvState.device_id, tracking_mode: nextMode }),
+        });
+        if (res.ok) {
+          showToast(nextMode === "shared"
+            ? "TV set to Shared mode (family viewing won't auto-log)."
+            : "TV set to Personal mode (tracks automatically when on).");
+          await loadTvStatus();
+        } else {
+          showToast("Could not update TV mode.", true);
+        }
+      } catch (e) {
+        showToast("Cannot reach Reality Hub.", true);
+      }
+    }
+
+    async function togglePrimaryTvWatch() {
+      if (!primaryTvState) return;
+      const nextWatching = !Boolean(primaryTvState.manual_watch_active);
+      try {
+        const res = await fetch("/api/tv/watch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ device_id: primaryTvState.device_id, watching: nextWatching }),
+        });
+        if (res.ok) {
+          showToast(nextWatching
+            ? "Counting your TV watch session (auto-stops when TV turns off)."
+            : "Stopped counting TV watch session.");
+          await loadTvStatus();
+          calculateReality();
+        } else {
+          showToast("Could not toggle TV watch session.", true);
+        }
+      } catch (e) {
+        showToast("Cannot reach Reality Hub.", true);
+      }
+    }
+
     async function loadTvStatus() {
       try {
         const res = await fetch("/api/tv/status", { cache: "no-store" });
@@ -3114,21 +3189,42 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           const tvs = data.tvs || [];
           const badge = document.getElementById("tvStatusBadge");
           const details = document.getElementById("tvDetails");
+          const ctrlRow = document.getElementById("tvControlsRow");
+          const modeBtn = document.getElementById("btnTvModeToggle");
+          const watchBtn = document.getElementById("btnTvWatchToggle");
           if (tvs.length > 0) {
-            const onlineTv = tvs.find(t => t.is_online);
-            if (onlineTv) {
+            const activeTv = tvs.find(t => t.is_online) || tvs[0];
+            primaryTvState = activeTv;
+            const isShared = activeTv.tracking_mode === "shared";
+            const isWatching = Boolean(activeTv.manual_watch_active);
+            if (activeTv.is_online && (!isShared || isWatching)) {
               badge.className = "tv-status-badge tv-online";
-              badge.innerText = "Active (Streaming)";
-              details.innerText = `${onlineTv.device_name} (${onlineTv.ip_address}) is actively on.`;
+              badge.innerText = isShared ? "Watching Now" : "Active (Streaming)";
+              details.innerText = isShared
+                ? `${activeTv.device_name} (${activeTv.ip_address}) is counting your watch session until TV turns off.`
+                : `${activeTv.device_name} (${activeTv.ip_address}) is actively on.`;
+            } else if (activeTv.is_online && isShared) {
+              badge.className = "tv-status-badge tv-offline";
+              badge.innerText = "On LAN (Shared Paused)";
+              details.innerText = `${activeTv.device_name} (${activeTv.ip_address}) is on, paused in Shared mode. Click I'm Watching TV if it's you.`;
             } else {
               badge.className = "tv-status-badge tv-offline";
               badge.innerText = "Standby (Screen Off)";
               details.innerText = `Monitoring ${tvs.length} Smart TV(s): ${tvs.map(t => t.device_name).join(', ')}.`;
             }
+            if (ctrlRow && modeBtn && watchBtn) {
+              ctrlRow.style.display = "flex";
+              modeBtn.innerText = isShared ? "Mode: Shared (Manual)" : "Mode: Personal (Auto)";
+              watchBtn.style.display = isShared ? "inline-flex" : "none";
+              watchBtn.innerText = isWatching ? "Stop Watching" : "I'm Watching TV";
+              watchBtn.style.color = isWatching ? "#FF453A" : "#30D158";
+            }
           } else {
+            primaryTvState = null;
             badge.className = "tv-status-badge tv-offline";
             badge.innerText = "Not Configured";
             details.innerText = "Click Scan Wi-Fi while your Smart TV is turned on, or add its local IP manually.";
+            if (ctrlRow) ctrlRow.style.display = "none";
           }
         }
       } catch (e) {}

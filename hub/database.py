@@ -306,6 +306,67 @@ def delete_device(device_id: str, db_path: Optional[str] = None) -> bool:
         conn.close()
 
 
+def clear_device_day_sessions(
+    device_id: str,
+    date_str: str,
+    db_path: Optional[str] = None,
+) -> Optional[int]:
+    """
+    Delete or trim sessions for `device_id` within `date_str` (YYYY-MM-DD) while keeping
+    the device and all other dates intact. Returns None if device_id does not exist.
+    """
+    clean_id = (device_id or "").strip()
+    if not clean_id:
+        return None
+    day_start_ts, day_end_ts, _ = get_day_boundaries(date_str)
+    conn = get_connection(db_path)
+    try:
+        exists = conn.execute("SELECT 1 FROM devices WHERE device_id = ?", (clean_id,)).fetchone()
+        if not exists:
+            return None
+        affected = 0
+        with conn:
+            cur_del = conn.execute(
+                """
+                DELETE FROM sessions
+                WHERE device_id = ? AND start_ts >= ? AND end_ts <= ?
+                """,
+                (clean_id, day_start_ts, day_end_ts),
+            )
+            affected += max(0, cur_del.rowcount)
+
+            overlapping = conn.execute(
+                """
+                SELECT id, start_ts, end_ts, app_name, category, device_type
+                FROM sessions
+                WHERE device_id = ? AND start_ts < ? AND end_ts > ?
+                """,
+                (clean_id, day_end_ts, day_start_ts),
+            ).fetchall()
+            for row in overlapping:
+                s_ts = float(row["start_ts"])
+                e_ts = float(row["end_ts"])
+                if s_ts < day_start_ts and e_ts > day_end_ts:
+                    conn.execute("UPDATE sessions SET end_ts = ? WHERE id = ?", (day_start_ts, row["id"]))
+                    conn.execute(
+                        """
+                        INSERT INTO sessions (device_id, device_type, start_ts, end_ts, app_name, category)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (clean_id, row["device_type"], day_end_ts, e_ts, row["app_name"], row["category"]),
+                    )
+                    affected += 1
+                elif s_ts < day_start_ts < e_ts:
+                    conn.execute("UPDATE sessions SET end_ts = ? WHERE id = ?", (day_start_ts, row["id"]))
+                    affected += 1
+                elif s_ts < day_end_ts < e_ts:
+                    conn.execute("UPDATE sessions SET start_ts = ? WHERE id = ?", (day_end_ts, row["id"]))
+                    affected += 1
+        return affected
+    finally:
+        conn.close()
+
+
 def _parse_setting_value(key: str, raw_value: str) -> Any:
     """Coerce a stored string setting back to the type defined in DEFAULT_SETTINGS."""
     default_val = DEFAULT_SETTINGS.get(key)

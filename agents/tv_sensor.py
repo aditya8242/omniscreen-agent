@@ -139,33 +139,55 @@ class SmartTVSensor:
             dev_name = tv.get("device_name", dev_id)
             ip = tv.get("ip_address")
             ports = tv.get("check_ports", [8001, 3000, 8060, 8008, 7000, 80])
-            
+            mode = str(tv.get("tracking_mode", "personal")).strip().lower()
+            if mode not in ("personal", "shared"):
+                mode = "personal"
+
             if not dev_id or not ip:
                 continue
-                
+
             is_online = self._is_host_reachable(ip, ports)
-            
+
             with self._lock:
                 state = self._tv_states.get(dev_id)
                 if state is None:
+                    should_log = mode == "personal"
                     self._tv_states[dev_id] = {
                         "device_name": dev_name,
                         "ip_address": ip,
+                        "tracking_mode": mode,
+                        "manual_watch_active": False,
                         "is_online": is_online,
-                        "session_start": now if is_online else None,
+                        "session_start": now if (is_online and should_log) else None,
                         "last_seen": now if is_online else None
                     }
                     if is_online:
-                        logger.info(f"Smart TV detected online: {dev_name} ({ip})")
+                        logger.info(f"Smart TV detected online: {dev_name} ({ip}) [{mode}]")
                     continue
-                
+
+                state["tracking_mode"] = mode
+                should_log = (mode == "personal") or bool(state.get("manual_watch_active", False))
                 prev_online = state["is_online"]
                 if is_online:
                     state["last_seen"] = now
-                    if not prev_online:
-                        state["is_online"] = True
+                    state["is_online"] = True
+                    if should_log and state.get("session_start") is None:
                         state["session_start"] = now
-                        logger.info(f"Smart TV powered ON: {dev_name} ({ip})")
+                        if not prev_online:
+                            logger.info(f"Smart TV powered ON: {dev_name} ({ip})")
+                    elif not should_log and state.get("session_start") is not None:
+                        start = state["session_start"]
+                        if now > start + 5.0:
+                            self._completed_sessions.append({
+                                "device_id": dev_id,
+                                "device_name": dev_name,
+                                "device_type": "tv",
+                                "start_ts": round(start, 2),
+                                "end_ts": round(now, 2),
+                                "app_name": "Smart TV Streaming",
+                                "category": "screen_on"
+                            })
+                        state["session_start"] = None
                 else:
                     if prev_online:
                         state["is_online"] = False
@@ -183,6 +205,7 @@ class SmartTVSensor:
                             })
                             logger.info(f"Smart TV powered OFF: {dev_name} (Duration: {last - start:.0f}s)")
                         state["session_start"] = None
+                        state["manual_watch_active"] = False
 
         return len(tvs)
 
@@ -324,18 +347,150 @@ class SmartTVSensor:
 
         return discovered
 
-    def get_status_summary(self) -> List[Dict[str, Any]]:
+    def set_tv_tracking_mode(self, device_id: str, tracking_mode: str) -> Optional[Dict[str, Any]]:
+        """Switch a configured TV between 'personal' (auto) and 'shared' (manual/prompted)."""
+        mode = (tracking_mode or "").strip().lower()
+        if mode not in ("personal", "shared"):
+            raise ValueError("tracking_mode must be 'personal' or 'shared'")
+
+        cfg = load_or_create_config(self.config_path)
+        tvs = cfg.get("smart_tvs", [])
+        target_cfg = None
+        for tv in tvs:
+            if tv.get("device_id") == device_id:
+                tv["tracking_mode"] = mode
+                target_cfg = tv
+                break
+        if target_cfg is None:
+            return None
+
+        save_config(cfg, self.config_path)
+        self._cached_cfg = cfg
+        now = time.time()
+        should_flush = False
         with self._lock:
-            summary = []
-            for did, st in self._tv_states.items():
-                summary.append({
-                    "device_id": did,
-                    "device_name": st["device_name"],
-                    "ip_address": st.get("ip_address", "Unknown"),
-                    "is_online": st["is_online"],
-                    "status_label": "Active (Streaming)" if st["is_online"] else "Standby (Screen Off)"
-                })
-            return summary
+            st = self._tv_states.get(device_id)
+            if st is None:
+                st = {
+                    "device_name": target_cfg.get("device_name", device_id),
+                    "ip_address": target_cfg.get("ip_address", "Unknown"),
+                    "tracking_mode": mode,
+                    "manual_watch_active": False,
+                    "is_online": False,
+                    "session_start": None,
+                    "last_seen": None,
+                }
+                self._tv_states[device_id] = st
+            st["tracking_mode"] = mode
+            if mode == "shared":
+                st["manual_watch_active"] = False
+                start = st.get("session_start")
+                if start is not None and now > start + 5.0:
+                    self._completed_sessions.append({
+                        "device_id": device_id,
+                        "device_name": st["device_name"],
+                        "device_type": "tv",
+                        "start_ts": round(start, 2),
+                        "end_ts": round(now, 2),
+                        "app_name": "Smart TV Streaming",
+                        "category": "screen_on",
+                    })
+                    should_flush = True
+                st["session_start"] = None
+            elif st.get("is_online") and st.get("session_start") is None:
+                st["session_start"] = now
+        if should_flush:
+            self.flush_now()
+        return self._format_tv_summary(device_id, st)
+
+    def set_manual_watch(self, device_id: str, watching: bool) -> Optional[Dict[str, Any]]:
+        """Start or stop an explicit 'I'm watching' session for a Shared Smart TV."""
+        cfg = self._get_cached_config()
+        target_cfg = next((tv for tv in cfg.get("smart_tvs", []) if tv.get("device_id") == device_id), None)
+        if target_cfg is None and device_id not in self._tv_states:
+            return None
+
+        now = time.time()
+        should_flush = False
+        with self._lock:
+            st = self._tv_states.get(device_id)
+            if st is None and target_cfg is not None:
+                st = {
+                    "device_name": target_cfg.get("device_name", device_id),
+                    "ip_address": target_cfg.get("ip_address", "Unknown"),
+                    "tracking_mode": str(target_cfg.get("tracking_mode", "shared")),
+                    "manual_watch_active": False,
+                    "is_online": self._is_host_reachable(
+                        target_cfg.get("ip_address", ""),
+                        target_cfg.get("check_ports", [8001, 3000, 8060, 8008, 7000, 80]),
+                    ),
+                    "session_start": None,
+                    "last_seen": None,
+                }
+                self._tv_states[device_id] = st
+            st["manual_watch_active"] = bool(watching)
+            if watching and st.get("is_online"):
+                if st.get("session_start") is None:
+                    st["session_start"] = now
+                st["last_seen"] = now
+            elif not watching:
+                start = st.get("session_start")
+                if start is not None and now > start + 5.0:
+                    self._completed_sessions.append({
+                        "device_id": device_id,
+                        "device_name": st["device_name"],
+                        "device_type": "tv",
+                        "start_ts": round(start, 2),
+                        "end_ts": round(now, 2),
+                        "app_name": "Smart TV Streaming",
+                        "category": "screen_on",
+                    })
+                    should_flush = True
+                st["session_start"] = None
+        if should_flush:
+            self.flush_now()
+        return self._format_tv_summary(device_id, st)
+
+    def _format_tv_summary(self, did: str, st: Dict[str, Any]) -> Dict[str, Any]:
+        mode = st.get("tracking_mode", "personal")
+        manual = bool(st.get("manual_watch_active", False))
+        online = bool(st.get("is_online", False))
+        if online:
+            if mode == "shared" and not manual:
+                label = "Active (Shared - Paused)"
+            elif mode == "shared" and manual:
+                label = "Active (Watching Now)"
+            else:
+                label = "Active (Streaming)"
+        else:
+            label = "Standby (Screen Off)"
+        return {
+            "device_id": did,
+            "device_name": st["device_name"],
+            "ip_address": st.get("ip_address", "Unknown"),
+            "is_online": online,
+            "tracking_mode": mode,
+            "manual_watch_active": manual,
+            "status_label": label,
+        }
+
+    def get_status_summary(self) -> List[Dict[str, Any]]:
+        cfg = self._get_cached_config()
+        with self._lock:
+            for tv in cfg.get("smart_tvs", []):
+                did = tv.get("device_id")
+                if did and did not in self._tv_states:
+                    mode = str(tv.get("tracking_mode", "personal")).strip().lower()
+                    self._tv_states[did] = {
+                        "device_name": tv.get("device_name", did),
+                        "ip_address": tv.get("ip_address", "Unknown"),
+                        "tracking_mode": mode if mode in ("personal", "shared") else "personal",
+                        "manual_watch_active": False,
+                        "is_online": False,
+                        "session_start": None,
+                        "last_seen": None,
+                    }
+            return [self._format_tv_summary(did, st) for did, st in self._tv_states.items()]
 
     def flush_now(self) -> int:
         now = time.time()

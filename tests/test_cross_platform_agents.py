@@ -219,3 +219,48 @@ def test_tv_sensor_respects_samsung_and_roku_standby_state(monkeypatch):
     roku_on = MagicMock(status_code=200, text="<device-info><power-mode>PowerOn</power-mode></device-info>")
     monkeypatch.setattr("agents.tv_sensor.requests.get", lambda url, timeout=0.8: roku_on)
     assert sensor._is_host_reachable("10.0.0.45", [8060]) is True
+
+
+def test_tv_sensor_shared_mode_and_auto_disarm(tmp_path, monkeypatch):
+    from agents.tv_sensor import SmartTVSensor
+
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text(
+        '{"smart_tvs":[{"device_id":"tv_10_0_0_44","device_name":"Living Room TV","ip_address":"10.0.0.44","check_ports":[8001],"tracking_mode":"shared"}]}',
+        encoding="utf-8",
+    )
+
+    now_box = [1000.0]
+    online_box = [True]
+    monkeypatch.setattr("agents.tv_sensor.time.time", lambda: now_box[0])
+
+    sensor = SmartTVSensor(config_path=cfg_path)
+    monkeypatch.setattr(sensor, "_is_host_reachable", lambda ip, ports: online_box[0])
+    monkeypatch.setattr(sensor, "flush_now", lambda: 0)
+
+    # Online in shared mode while manual_watch_active=False -> logs nothing
+    sensor.check_tvs()
+    now_box[0] = 1060.0
+    sensor.check_tvs()
+    assert sensor._completed_sessions == []
+    assert sensor._tv_states["tv_10_0_0_44"]["session_start"] is None
+
+    # Turn on "I'm Watching" -> starts session cleanly
+    watch_res = sensor.set_manual_watch("tv_10_0_0_44", True)
+    assert watch_res["manual_watch_active"] is True
+    assert watch_res["status_label"] == "Active (Watching Now)"
+
+    now_box[0] = 1120.0
+    sensor.check_tvs()
+    # TV turns OFF at t=1120 -> emits 60s session and auto-disarms manual watch
+    online_box[0] = False
+    now_box[0] = 1135.0
+    sensor.check_tvs()
+
+    assert len(sensor._completed_sessions) == 1
+    assert sensor._completed_sessions[0]["end_ts"] - sensor._completed_sessions[0]["start_ts"] == 60.0
+    assert sensor._tv_states["tv_10_0_0_44"]["manual_watch_active"] is False
+
+    # Switch to personal mode persists to config.json
+    mode_res = sensor.set_tv_tracking_mode("tv_10_0_0_44", "personal")
+    assert mode_res["tracking_mode"] == "personal"

@@ -944,3 +944,71 @@ def test_api_desktop_widget_endpoints_and_ui(client, tmp_path, monkeypatch):
     assert "toggleDesktopWidget" in dash_html
 
 
+def test_api_device_clear_day_and_tv_shared_controls(client, tmp_path, monkeypatch):
+    from datetime import datetime, timedelta
+    from agents.tv_sensor import SmartTVSensor
+    from hub import server
+
+    today_dt = datetime(2026, 12, 31, 14, 0)
+    yest_dt = today_dt - timedelta(days=1)
+    today_str = today_dt.strftime("%Y-%m-%d")
+    yest_str = yest_dt.strftime("%Y-%m-%d")
+
+    assert client.post("/api/sync", json={
+        "device_id": "tv_10_0_0_44",
+        "device_name": "Living Room TV",
+        "device_type": "tv",
+        "sessions": [
+            {"start_ts": yest_dt.timestamp(), "end_ts": yest_dt.timestamp() + 1800, "app_name": "Smart TV Streaming", "category": "screen_on"},
+            {"start_ts": today_dt.timestamp(), "end_ts": today_dt.timestamp() + 3600, "app_name": "Smart TV Streaming", "category": "screen_on"},
+        ],
+    }).status_code == 200
+
+    assert client.post("/api/sync", json={
+        "device_id": "pc_main",
+        "device_name": "Work PC",
+        "device_type": "pc",
+        "sessions": [
+            {"start_ts": today_dt.timestamp(), "end_ts": today_dt.timestamp() + 900, "app_name": "VS Code", "category": "workstation"},
+        ],
+    }).status_code == 200
+
+    clear_res = client.post("/api/device/clear-day", json={"device_id": "tv_10_0_0_44", "date": today_str})
+    assert clear_res.status_code == 200
+    assert clear_res.json()["deleted_sessions"] == 1
+
+    # Today's TV sessions cleared, PC kept, yesterday's TV kept
+    r_today = client.get(f"/api/reality?date={today_str}").json()
+    assert [d["device_id"] for d in r_today["devices"]] == ["pc_main"]
+    r_yest = client.get(f"/api/reality?date={yest_str}").json()
+    assert [d["device_id"] for d in r_yest["devices"]] == ["tv_10_0_0_44"]
+
+    assert client.post("/api/device/clear-day", json={"device_id": "missing_dev", "date": today_str}).status_code == 404
+    assert client.post("/api/device/clear-day", json={"device_id": "", "date": today_str}).status_code == 400
+
+    # TV mode & watch endpoints + UI hooks
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text(
+        '{"smart_tvs":[{"device_id":"tv_10_0_0_44","device_name":"Living Room TV","ip_address":"10.0.0.44","check_ports":[8001],"tracking_mode":"personal"}]}',
+        encoding="utf-8",
+    )
+    sensor = SmartTVSensor(config_path=cfg_path)
+    monkeypatch.setattr(sensor, "_is_host_reachable", lambda ip, ports: False)
+    server.set_tv_sensor(sensor)
+    try:
+        m_res = client.post("/api/tv/mode", json={"device_id": "tv_10_0_0_44", "tracking_mode": "shared"})
+        assert m_res.status_code == 200
+        assert m_res.json()["tv"]["tracking_mode"] == "shared"
+
+        w_res = client.post("/api/tv/watch", json={"device_id": "tv_10_0_0_44", "watching": True})
+        assert w_res.status_code == 200
+        assert w_res.json()["tv"]["manual_watch_active"] is True
+    finally:
+        server.set_tv_sensor(None)
+
+    dash_html = client.get("/").text
+    assert 'id="btnTvModeToggle"' in dash_html
+    assert 'id="btnTvWatchToggle"' in dash_html
+    assert "clearDeviceSelectedDay" in dash_html
+
+
