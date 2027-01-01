@@ -1,0 +1,3 @@
+- Added on-demand Smart TV Monitor (Track TV Session) for watching TV when your PC is off or over Phone Hotspot, with auto-stop on standby and offline backfill sync
+- Added native Android TV / Google TV Leanback detection (device_type = tv) and safe Usage Access settings fallback
+- Added Samsung Tizen (port 8001 PowerState) and Roku (port 8060 PowerOn) active screen verification so standby states are not over-counted

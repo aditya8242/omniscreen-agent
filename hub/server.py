@@ -112,7 +112,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="OmniScreen Reality Hub", version="0.9.7-beta", lifespan=lifespan)
+app = FastAPI(title="OmniScreen Reality Hub", version="0.9.8-beta", lifespan=lifespan)
 
 # Strict local-only CORS prevents untrusted websites in the browser from reading
 # localhost screen time data or invoking local Hub endpoints (CSRF protection).

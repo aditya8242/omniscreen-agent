@@ -2,6 +2,18 @@
 
 All notable changes to OmniScreen are documented in this file.
 
+## v0.9.8-beta (2027-01-01)
+
+### Added
+- **On-Demand Android Smart TV Monitor (`Track TV Session`):** Phone-side Foreground Service (`TvMonitorService.kt`, `SmartTvHelper.kt`) allowing TV watch sessions to be recorded accurately every 15s over Wi-Fi or Phone Hotspot when your PC Hub is off, auto-stopping after ~60s of standby/off and backfilling on next Hub sync without overwriting PC TV intervals.
+- **Unified Android TV / Google TV Support:** Automatic Leanback/TV hardware detection (`device_type = "tv"`, `tv_` device ID) with safe Usage Access Settings fallback.
+- **Automated Multi-Platform Release & VirusTotal CI:** Unified Windows `--onedir` EXE + Signed Android APK build, `checksums.txt`, VirusTotal API v3 scans (`scripts/vt_scan.py`), and PyPI publishing in `.github/workflows/release_apk.yml`.
+
+### Fixed
+- **Samsung Tizen & Roku Standby Over-Counting:** `SmartTVSensor` (`agents/tv_sensor.py`) and `SmartTvHelper` now inspect `http://<ip>:8001/api/v2/` (`PowerState == "active"`) and `http://<ip>:8060/query/device-info` (`<power-mode>PowerOn</power-mode>`) so Network Standby / Ready modes do not count as active TV time.
+
+---
+
 ## v0.9.7-beta (2027-01-01)
 
 ### Added

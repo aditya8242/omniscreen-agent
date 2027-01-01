@@ -6,8 +6,8 @@ OmniScreen is currently in active public beta. Security fixes are applied to `ma
 
 | Version | Supported |
 | :--- | :--- |
-| `v0.9.7-beta` / `master` | Yes |
-| `< v0.9.7-beta` | No (upgrade to latest release) |
+| `v0.9.8-beta` / `master` | Yes |
+| `< v0.9.8-beta` | No (upgrade to latest release) |
 
 ---
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omniscreen-agent"
-version = "0.9.7b0"
+version = "0.9.8b0"
 description = "Local-first cross-device screen time tracker for Windows, macOS, Linux, and Android using exact interval union math."
 readme = "README.md"
 license = "GPL-3.0-only"
