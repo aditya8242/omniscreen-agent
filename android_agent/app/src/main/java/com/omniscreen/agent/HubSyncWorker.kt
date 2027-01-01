@@ -43,17 +43,24 @@ data class SyncResult(
 
 object HubSyncWorker {
 
+    fun getDeviceType(context: Context): String {
+        return if (SmartTvHelper.isTelevision(context)) "tv" else "android"
+    }
+
     fun getOrGenerateStableDeviceId(context: Context): String {
+        val isTv = SmartTvHelper.isTelevision(context)
+        val prefKey = if (isTv) "stable_tv_device_id" else "stable_device_id"
+        val prefix = if (isTv) "tv_" else "android_"
         val prefs = context.getSharedPreferences("omniscreen_prefs", Context.MODE_PRIVATE)
-        var deviceId = prefs.getString("stable_device_id", null)
+        var deviceId = prefs.getString(prefKey, null)
         if (deviceId.isNullOrEmpty()) {
             val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: ""
             deviceId = if (androidId.isNotEmpty()) {
-                "android_${androidId.take(8)}"
+                "$prefix${androidId.take(8)}"
             } else {
-                "android_${UUID.randomUUID().toString().take(8)}"
+                "$prefix${UUID.randomUUID().toString().take(8)}"
             }
-            prefs.edit().putString("stable_device_id", deviceId).apply()
+            prefs.edit().putString(prefKey, deviceId).apply()
         }
         return deviceId
     }
@@ -65,6 +72,7 @@ object HubSyncWorker {
             return customName
         }
 
+        val isTv = SmartTvHelper.isTelevision(context)
         val systemName = try {
             Settings.Global.getString(context.contentResolver, "device_name")
         } catch (e: Exception) {
@@ -73,6 +81,10 @@ object HubSyncWorker {
 
         if (!systemName.isNullOrEmpty() && !systemName.startsWith("SM-", ignoreCase = true)) {
             return systemName
+        }
+
+        if (isTv) {
+            return "Android TV"
         }
 
         val manufacturer = Build.MANUFACTURER?.replaceFirstChar {
@@ -190,7 +202,7 @@ object HubSyncWorker {
             val rootJson = JSONObject().apply {
                 put("device_id", deviceId)
                 put("device_name", deviceName)
-                put("device_type", "android")
+                put("device_type", getDeviceType(context))
                 put("replace_day_start_ts", replaceDayStartSec)
 
                 val sessionsArray = JSONArray()
@@ -350,6 +362,9 @@ object HubSyncWorker {
             }
         }
 
+        SmartTvHelper.pullHubTvIfUnset(context, cleanHost)
+        val syncedTvSec = SmartTvHelper.syncBufferedTvSessions(context, cleanHost)
+
         val (todayIntervals, _) = UsageExtractor.extractTodayUsage(context)
         val startOfDaySeconds = UsageExtractor.getStartOfDayMs() / 1000.0
         val todayResult = postDaySync(
@@ -361,9 +376,19 @@ object HubSyncWorker {
             intervals = todayIntervals,
             cacheTodayReality = true
         )
-        if (todayResult.success && backfilledCount > 0) {
-            val dayLabel = if (backfilledCount == 1) "1 past day" else "$backfilledCount past days"
-            return todayResult.copy(message = "${todayResult.message} (+$dayLabel synced)")
+        if (todayResult.success) {
+            val extras = mutableListOf<String>()
+            if (backfilledCount > 0) {
+                val dayLabel = if (backfilledCount == 1) "1 past day" else "$backfilledCount past days"
+                extras.add("+$dayLabel synced")
+            }
+            if (syncedTvSec >= 30.0) {
+                val tvMins = Math.round(syncedTvSec / 60.0).toInt()
+                extras.add("+${tvMins}m TV synced")
+            }
+            if (extras.isNotEmpty()) {
+                return todayResult.copy(message = "${todayResult.message} (${extras.joinToString(", ")})")
+            }
         }
         return todayResult
     }

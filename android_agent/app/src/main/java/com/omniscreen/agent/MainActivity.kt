@@ -2,8 +2,10 @@ package com.omniscreen.agent
 
 import android.Manifest
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -43,6 +45,17 @@ class MainActivity : Activity() {
     private lateinit var combinedSsiBadge: TextView
     private lateinit var combinedFocusBadge: TextView
     private lateinit var combinedDevicesContainer: LinearLayout
+    private lateinit var tvIpInput: EditText
+    private lateinit var tvScanButton: Button
+    private lateinit var tvTrackButton: Button
+    private lateinit var tvMonitorStatusText: TextView
+    private var tvReceiverRegistered = false
+
+    private val tvStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            updateTvMonitorUi()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,7 +127,18 @@ class MainActivity : Activity() {
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(24, 18, 24, 18)
                 setOnClickListener {
-                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    try {
+                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    } catch (_: Exception) {
+                        try {
+                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                        } catch (_: Exception) {}
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Open Settings -> Apps -> Special app access -> Usage access",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
             }
             addView(permissionButton)
@@ -380,6 +404,70 @@ class MainActivity : Activity() {
         }
         rootLayout.addView(pairingCard)
 
+        // 4B. Smart TV On-Demand Monitor Card (Phone-only; tracks TV on Hotspot or when PC is off)
+        val tvMonitorCard = createCard(Color.parseColor("#141417"), hairlineBorder).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (SmartTvHelper.isTelevision(this@MainActivity)) View.GONE else View.VISIBLE
+
+            val tvHeader = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 0, 0, 10)
+            }
+            val tvTitle = TextView(this@MainActivity).apply {
+                text = "SMART TV MONITOR (PC-OFF / HOTSPOT)"
+                textSize = 10f
+                letterSpacing = 0.06f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.parseColor("#FF9F0A"))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            tvHeader.addView(tvTitle)
+
+            tvScanButton = Button(this@MainActivity).apply {
+                text = "Scan TV"
+                background = createCapsuleDrawable(Color.parseColor("#1C1C20"), 999f)
+                setTextColor(Color.parseColor("#0A84FF"))
+                textSize = 11f
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(24, 10, 24, 10)
+                setOnClickListener { triggerTvScan() }
+            }
+            tvHeader.addView(tvScanButton)
+            addView(tvHeader)
+
+            tvIpInput = EditText(this@MainActivity).apply {
+                hint = "TV LAN IP (auto-filled or tap Scan TV)"
+                setText(SmartTvHelper.getSavedTv(this@MainActivity)?.ip ?: "")
+                setTextColor(Color.WHITE)
+                setHintTextColor(Color.parseColor("#636366"))
+                background = createCapsuleDrawable(Color.parseColor("#1C1C20"), 20f)
+                setPadding(28, 18, 28, 18)
+                textSize = 13f
+            }
+            addView(tvIpInput)
+
+            tvMonitorStatusText = TextView(this@MainActivity).apply {
+                text = "Tap Track TV Session when watching TV with your PC off."
+                textSize = 11f
+                setTextColor(Color.parseColor("#8E8E93"))
+                setPadding(4, 10, 4, 12)
+            }
+            addView(tvMonitorStatusText)
+
+            tvTrackButton = Button(this@MainActivity).apply {
+                text = "Track TV Session"
+                background = createCapsuleDrawable(Color.parseColor("#FF9F0A"), 999f)
+                setTextColor(Color.BLACK)
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(24, 18, 24, 18)
+                setOnClickListener { toggleTvMonitor() }
+            }
+            addView(tvTrackButton)
+        }
+        rootLayout.addView(tvMonitorCard)
+
         // 5. Sync Action Button
         syncButton = Button(this).apply {
             text = "Sync to PC Now"
@@ -500,6 +588,28 @@ class MainActivity : Activity() {
         updatePermissionAndPreview()
         val cached = HubSyncWorker.getCachedRealityForToday(applicationContext)
         renderCombinedReality(cached?.first, cached?.second ?: 0L)
+        val savedTv = SmartTvHelper.getSavedTv(applicationContext)
+        if (savedTv != null && tvIpInput.text.toString().trim().isEmpty()) {
+            tvIpInput.setText(savedTv.ip)
+        }
+        updateTvMonitorUi()
+        if (!tvReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                tvStateReceiver,
+                IntentFilter(TvMonitorService.ACTION_STATE_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            tvReceiverRegistered = true
+        }
+    }
+
+    override fun onPause() {
+        if (tvReceiverRegistered) {
+            try { unregisterReceiver(tvStateReceiver) } catch (_: Exception) {}
+            tvReceiverRegistered = false
+        }
+        super.onPause()
     }
 
     private fun formatGoalMinutes(totalMinutes: Int): String {
@@ -796,12 +906,90 @@ class MainActivity : Activity() {
                     if (result.realityJson != null) {
                         renderCombinedReality(result.realityJson, System.currentTimeMillis())
                     }
+                    val savedTv = SmartTvHelper.getSavedTv(applicationContext)
+                    if (savedTv != null && tvIpInput.text.toString().trim().isEmpty()) {
+                        tvIpInput.setText(savedTv.ip)
+                    }
+                    updateTvMonitorUi()
                     loadUsagePreview()
                     OmniScreenWidgetProvider.refreshAllWidgets(applicationContext)
                 } else {
                     statusText.text = result.message
                     statusText.setTextColor(Color.parseColor("#FF453A"))
                 }
+            }
+        }
+    }
+
+    private fun triggerTvScan() {
+        tvMonitorStatusText.text = "Scanning Wi-Fi / Hotspot for Smart TV..."
+        tvMonitorStatusText.setTextColor(Color.parseColor("#0A84FF"))
+        tvScanButton.isEnabled = false
+        thread {
+            val found = SmartTvHelper.discoverSmartTv(applicationContext)
+            runOnUiThread {
+                tvScanButton.isEnabled = true
+                if (found != null) {
+                    tvIpInput.setText(found.ip)
+                    tvMonitorStatusText.text = "Found ${found.name}. Tap Track TV Session when watching."
+                    tvMonitorStatusText.setTextColor(Color.parseColor("#30D158"))
+                } else {
+                    tvMonitorStatusText.text = "No TV found. Turn TV on (same Wi-Fi/Hotspot) or enter TV IP manually."
+                    tvMonitorStatusText.setTextColor(Color.parseColor("#FF9F0A"))
+                }
+            }
+        }
+    }
+
+    private fun toggleTvMonitor() {
+        if (TvMonitorService.isRunning) {
+            val stopIntent = Intent(this, TvMonitorService::class.java).apply {
+                action = TvMonitorService.ACTION_STOP
+            }
+            startService(stopIntent)
+            tvMonitorStatusText.text = "Stopping Smart TV monitor..."
+            return
+        }
+
+        val ip = tvIpInput.text.toString().trim()
+        if (ip.isEmpty()) {
+            triggerTvScan()
+            return
+        }
+        val existing = SmartTvHelper.getSavedTv(applicationContext)
+        val name = if (existing != null && existing.ip == ip) existing.name else "Smart TV ($ip)"
+        val port = if (existing != null && existing.ip == ip) existing.port else 8001
+        SmartTvHelper.saveTv(applicationContext, ip, name, port)
+
+        val startIntent = Intent(this, TvMonitorService::class.java).apply {
+            action = TvMonitorService.ACTION_START
+        }
+        ContextCompat.startForegroundService(this, startIntent)
+        tvMonitorStatusText.text = "Starting Smart TV monitor..."
+        tvMonitorStatusText.setTextColor(Color.parseColor("#0A84FF"))
+    }
+
+    private fun updateTvMonitorUi() {
+        if (SmartTvHelper.isTelevision(this)) return
+        if (TvMonitorService.isRunning) {
+            tvTrackButton.text = "Stop TV Session"
+            tvTrackButton.background = createCapsuleDrawable(Color.parseColor("#FF453A"), 999f)
+            tvTrackButton.setTextColor(Color.WHITE)
+            tvMonitorStatusText.text = TvMonitorService.statusLine.ifEmpty { "Monitoring Smart TV every 15s (auto-stops when off)" }
+            tvMonitorStatusText.setTextColor(Color.parseColor("#30D158"))
+        } else {
+            tvTrackButton.text = "Track TV Session"
+            tvTrackButton.background = createCapsuleDrawable(Color.parseColor("#FF9F0A"), 999f)
+            tvTrackButton.setTextColor(Color.BLACK)
+            val bufferedSec = SmartTvHelper.getBufferedTotalSeconds(applicationContext)
+            if (bufferedSec >= 30.0) {
+                tvMonitorStatusText.text = "Saved offline TV time waiting to sync: ${formatMinutes(bufferedSec)}"
+                tvMonitorStatusText.setTextColor(Color.parseColor("#0A84FF"))
+            } else {
+                tvMonitorStatusText.text = TvMonitorService.statusLine.ifEmpty {
+                    "Monitors TV every 15s when PC is off or on Hotspot (auto-stops when TV turns off)."
+                }
+                tvMonitorStatusText.setTextColor(Color.parseColor("#8E8E93"))
             }
         }
     }

@@ -67,7 +67,6 @@ jobs:
         run: sha256sum OmniScreenAgent-release.apk > OmniScreenAgent-release.apk.sha256
 
       - name: Scan Release APK on VirusTotal (optional)
-        if: env.VT_API_KEY != ''
         continue-on-error: true
         working-directory: .
         env:
@@ -84,11 +83,106 @@ jobs:
             android_agent/OmniScreenAgent-release.apk
             android_agent/OmniScreenAgent-release.apk.sha256
 
-      - name: Publish GitHub Release (on tag push)
-        if: startsWith(github.ref, 'refs/tags/v')
+  release_windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install build & test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest httpx2 pyinstaller
+
+      - name: Run Python test suite
+        run: python -m pytest tests -q
+
+      - name: Build Windows Portable EXE (--onedir)
+        run: pyinstaller OmniScreen.spec --noconfirm --clean
+
+      - name: Scan Windows EXE on VirusTotal (optional)
+        continue-on-error: true
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: python scripts/vt_scan.py dist\OmniScreen\OmniScreen.exe
+
+      - name: Package ZIP and Generate SHA-256 Checksums
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist\OmniScreen" -DestinationPath "OmniScreen-Windows-Beta.zip" -Force
+          $zipHash = (Get-FileHash "OmniScreen-Windows-Beta.zip" -Algorithm SHA256).Hash.ToLower()
+          $exeHash = (Get-FileHash "dist\OmniScreen\OmniScreen.exe" -Algorithm SHA256).Hash.ToLower()
+          "$zipHash  OmniScreen-Windows-Beta.zip`n" | Set-Content -Encoding utf8 -NoNewline "OmniScreen-Windows-Beta.zip.sha256"
+          "$exeHash  OmniScreen/OmniScreen.exe`n" | Set-Content -Encoding utf8 -NoNewline "OmniScreen.exe.sha256"
+
+      - name: Upload Windows Release Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: OmniScreen-Windows-Beta
+          path: |
+            OmniScreen-Windows-Beta.zip
+            OmniScreen-Windows-Beta.zip.sha256
+            OmniScreen.exe.sha256
+
+  publish_release:
+    needs: [release, release_windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Release Artifacts
+        uses: actions/download-artifact@v7
+        with:
+          path: release-artifacts
+
+      - name: Build Unified checksums.txt
+        run: |
+          mkdir -p release-files
+          cp release-artifacts/OmniScreenAgent-release/OmniScreenAgent-release.apk release-files/
+          cp release-artifacts/OmniScreenAgent-release/OmniScreenAgent-release.apk.sha256 release-files/
+          cp release-artifacts/OmniScreen-Windows-Beta/OmniScreen-Windows-Beta.zip release-files/
+          {
+            echo "# OmniScreen ${GITHUB_REF_NAME} - SHA-256 Checksums"
+            cat release-artifacts/OmniScreen-Windows-Beta/OmniScreen-Windows-Beta.zip.sha256
+            cat release-artifacts/OmniScreen-Windows-Beta/OmniScreen.exe.sha256
+            cat release-artifacts/OmniScreenAgent-release/OmniScreenAgent-release.apk.sha256
+          } > release-files/checksums.txt
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            android_agent/OmniScreenAgent-release.apk
-            android_agent/OmniScreenAgent-release.apk.sha256
+            release-files/OmniScreenAgent-release.apk
+            release-files/OmniScreenAgent-release.apk.sha256
+            release-files/OmniScreen-Windows-Beta.zip
+            release-files/checksums.txt
           generate_release_notes: true
+
+  publish_pypi:
+    needs: [publish_release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/omniscreen-agent
+    permissions:
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build omniscreen-agent wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1

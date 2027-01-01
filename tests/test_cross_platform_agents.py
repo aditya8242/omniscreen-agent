@@ -173,3 +173,49 @@ def test_macos_osascript_ioreg_and_lock(monkeypatch):
     assert len(agent._buffer) == 1
     assert agent._buffer[0]["app_name"] == "VS Code"
     assert agent._buffer[0]["end_ts"] - agent._buffer[0]["start_ts"] == 30.0
+
+
+def test_tv_sensor_respects_samsung_and_roku_standby_state(monkeypatch):
+    from unittest.mock import MagicMock
+    from agents.tv_sensor import SmartTVSensor
+
+    sensor = SmartTVSensor()
+
+    class FakeSocket:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def settimeout(self, t):
+            pass
+
+        def connect_ex(self, addr):
+            return 0
+
+    monkeypatch.setattr("agents.tv_sensor.socket.socket", FakeSocket)
+
+    # Samsung Tizen standby must return False even when TCP 8001 accepts connections
+    standby_resp = MagicMock(status_code=200)
+    standby_resp.json.return_value = {"device": {"PowerState": "standby"}}
+    monkeypatch.setattr("agents.tv_sensor.requests.get", lambda url, timeout=0.8: standby_resp)
+    assert sensor._is_host_reachable("10.0.0.44", [8001]) is False
+
+    # Samsung Tizen active returns True
+    active_resp = MagicMock(status_code=200)
+    active_resp.json.return_value = {"device": {"PowerState": "active"}}
+    monkeypatch.setattr("agents.tv_sensor.requests.get", lambda url, timeout=0.8: active_resp)
+    assert sensor._is_host_reachable("10.0.0.44", [8001]) is True
+
+    # Roku PowerOn vs Ready standby check on port 8060
+    roku_ready = MagicMock(status_code=200, text="<device-info><power-mode>Ready</power-mode></device-info>")
+    monkeypatch.setattr("agents.tv_sensor.requests.get", lambda url, timeout=0.8: roku_ready)
+    assert sensor._is_host_reachable("10.0.0.45", [8060]) is False
+
+    roku_on = MagicMock(status_code=200, text="<device-info><power-mode>PowerOn</power-mode></device-info>")
+    monkeypatch.setattr("agents.tv_sensor.requests.get", lambda url, timeout=0.8: roku_on)
+    assert sensor._is_host_reachable("10.0.0.45", [8060]) is True

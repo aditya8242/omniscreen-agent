@@ -1,4 +1,5 @@
 import json
+import re
 import socket
 import time
 import logging
@@ -85,15 +86,45 @@ class SmartTVSensor:
         self._cached_cfg = load_or_create_config(self.config_path)
         return self._cached_cfg
 
+    def _probe_tv_active(self, ip: str, port: int, timeout: float = 0.8) -> bool:
+        """
+        Verifies both TCP reachability and active screen state when exposed by the TV protocol.
+        Prevents Samsung Tizen network standby (`PowerState: standby`) and Roku Ready mode
+        from counting as active screen time.
+        """
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.settimeout(timeout)
+                if s.connect_ex((ip, port)) != 0:
+                    return False
+        except Exception:
+            return False
+
+        if port == 8001:
+            try:
+                res = requests.get(f"http://{ip}:8001/api/v2/", timeout=timeout)
+                if res.status_code == 200:
+                    power_state = res.json().get("device", {}).get("PowerState")
+                    if isinstance(power_state, str) and power_state.strip():
+                        return power_state.strip().lower() == "active"
+            except Exception:
+                pass
+        elif port == 8060:
+            try:
+                res = requests.get(f"http://{ip}:8060/query/device-info", timeout=timeout)
+                if res.status_code == 200:
+                    m = re.search(r"<power-mode>\s*([^<]+?)\s*</power-mode>", res.text, re.IGNORECASE)
+                    if m:
+                        return m.group(1).strip().lower() == "poweron"
+            except Exception:
+                pass
+
+        return True
+
     def _is_host_reachable(self, ip: str, ports: List[int], timeout: float = 0.8) -> bool:
         for port in ports:
-            try:
-                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                    s.settimeout(timeout)
-                    if s.connect_ex((ip, port)) == 0:
-                        return True
-            except Exception:
-                continue
+            if self._probe_tv_active(ip, port, timeout=timeout):
+                return True
         return False
 
     def check_tvs(self) -> int:
