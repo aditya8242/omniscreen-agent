@@ -529,10 +529,12 @@ def get_reality(date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"
 def get_history(
     days: int = Query(7, ge=1, le=30),
     end_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    format: Literal["json", "csv"] = Query("json"),
 ):
     """
     Returns per-day True Combined Exposure, raw sum, and Second-Screening metrics
     across a rolling window of [1..30] days ending on end_date (defaults to today).
+    The default is JSON; format=csv downloads only the same daily metrics.
     """
     try:
         if end_date:
@@ -586,6 +588,28 @@ def get_history(
                 "focus_score_percent": summary["focus_score_percent"],
                 "device_count": summary["device_count"],
             })
+
+        if format == "csv":
+            # Project the already-computed daily metrics; never export raw sessions here.
+            fields = [
+                "date", "weekday", "true_exposure_seconds", "true_exposure_formatted",
+                "raw_total_seconds", "second_screening_seconds", "ssi_percent",
+                "focus_score_percent", "device_count",
+            ]
+            output = io.StringIO(newline="")
+            writer = csv.writer(output)
+            writer.writerow(fields)
+            for day in history:
+                writer.writerow([_sanitize_csv_cell(day[field]) for field in fields])
+            filename = f"omniscreen_history_{date_list[0]}_to_{date_list[-1]}.csv"
+            return Response(
+                content=output.getvalue().encode("utf-8-sig"),
+                media_type="text/csv; charset=utf-8",
+                headers={
+                    "Content-Disposition": f'attachment; filename="{filename}"',
+                    "Cache-Control": "no-store",
+                },
+            )
 
         active_totals = [d["true_exposure_seconds"] for d in history if d["true_exposure_seconds"] > 0]
         avg_seconds = round(sum(active_totals) / len(active_totals), 1) if active_totals else 0.0
