@@ -66,6 +66,16 @@ jobs:
       - name: Generate SHA-256 Checksum
         run: sha256sum OmniScreenAgent-release.apk > OmniScreenAgent-release.apk.sha256
 
+      - name: Scan Release APK on VirusTotal (optional)
+        if: env.VT_API_KEY != ''
+        continue-on-error: true
+        working-directory: .
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          python -m pip install --quiet requests
+          python scripts/vt_scan.py android_agent/OmniScreenAgent-release.apk
+
       - name: Upload Release Artifact
         uses: actions/upload-artifact@v7
         with:
