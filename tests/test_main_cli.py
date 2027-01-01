@@ -34,6 +34,28 @@ def test_version_skips_port_probe(monkeypatch, capsys, flag):
     assert capsys.readouterr().out.strip() == main.app.version
 
 
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_usage_and_exits_without_startup(monkeypatch, capsys, flag):
+    monkeypatch.setattr(sys, "argv", ["main.py", flag])
+    monkeypatch.setattr(main, "is_port_in_use", lambda _: pytest.fail("unexpected port probe"))
+    main.main()
+    output = capsys.readouterr().out
+    assert "OmniScreen CLI usage:" in output
+    for expected in (
+        "--version", "-V", "--check", "--json", "--background", "--headless",
+        "--hub-only", "--hub-url <URL>", "--uninstall", "--purge-data", "--help", "-h",
+    ):
+        assert expected in output
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_accepts_no_stdout(monkeypatch, flag):
+    monkeypatch.setattr(sys, "argv", ["main.py", flag])
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(main, "is_port_in_use", lambda _: pytest.fail("unexpected port probe"))
+    main.main()
+
+
 @pytest.mark.parametrize(("in_use", "status"), [(False, "free"), (True, "in use")])
 def test_check_reports_local_diagnostics(monkeypatch, capsys, tmp_path, in_use, status):
     def check_port(port):

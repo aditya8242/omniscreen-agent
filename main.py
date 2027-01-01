@@ -313,6 +313,17 @@ def _run_remote_agent_only(hub_url: str, headless: bool) -> None:
 
 def main():
     port = 8765
+    if "--help" in sys.argv or "-h" in sys.argv:
+        _safe_print("OmniScreen CLI usage:")
+        _safe_print("  --version, -V                Print version and exit")
+        _safe_print("  --check [--json]             Show local diagnostics and exit")
+        _safe_print("  --background                 Start in background")
+        _safe_print("  --headless                   Start without desktop window")
+        _safe_print("  --hub-only                   Start only the Reality Hub")
+        _safe_print("  --hub-url <URL>              Run desktop agent against a remote Hub")
+        _safe_print("  --uninstall [--purge-data]   Remove local install (optionally delete data)")
+        _safe_print("  --help, -h                   Show this usage and exit")
+        return
     if "--version" in sys.argv or "-V" in sys.argv:
         _safe_print(app.version)
         return
