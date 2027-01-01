@@ -315,7 +315,7 @@ Apple's iOS `DeviceActivity` sandbox isolates system-wide per-app screen time in
 
 OmniScreen grows directly through community testers and contributors:
 - **Multi-Device Testers:** Share setup logs or Windows/macOS/Linux/Android feedback in [Issue #2 (Looking for Testers)](https://github.com/aditya8242/omniscreen-agent/issues/2).
-- **Starter Issues:** Pick up an open [`good first issue`](https://github.com/aditya8242/omniscreen-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22) (`#68`, `#71`, `#65`, `#47`).
+- **Starter Issues:** Pick up an open [`good first issue`](https://github.com/aditya8242/omniscreen-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22) (`#68`, `#73`, `#65`, `#47`).
 - **Developers:** Read [`CONTRIBUTING.md`](https://github.com/aditya8242/omniscreen-agent/blob/master/CONTRIBUTING.md) for the **Code Map**, architectural invariants, and exact `pytest` / Gradle checks.
 
 ### Contributors
