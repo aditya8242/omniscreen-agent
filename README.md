@@ -107,7 +107,7 @@ Pre-compiled standalone binaries are available directly on the [**Latest GitHub 
 | **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | LAN auto-rediscovery, widget Wi-Fi refresh, 6-day backfill, Sunday 8 AM alert + reboot recovery |
 | **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests (`dc40713b...` EXE, `86b20e94...` APK) |
 
-> **Binary Verification:** Verify downloaded binaries directly against [`checksums.txt`](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt). Signed `v0.9.7-beta` APK `86b20e94...` ([VirusTotal lookup](https://www.virustotal.com/gui/file/86b20e94c165459d44aa479bb5e9f8b36c1661e46c61e90752c51b4ea6c84dcc/detection)); Windows EXE `dc40713b...` ([VirusTotal lookup](https://www.virustotal.com/gui/file/dc40713b233d99e45f5504303e1be108d74fe31463686fb2fbb9a2c793ec7c61/detection)); prior `v0.9.6-beta` EXE was [**cleared by Microsoft Defender WDSI**](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) (`Not malware`, ID `2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0`).
+> **Binary Verification (`v0.9.7-beta`):** Verify downloads against [`checksums.txt`](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt). Signed APK `86b20e94...` is [**`0 / 67` clean on VirusTotal**](https://www.virustotal.com/gui/file/86b20e94c165459d44aa479bb5e9f8b36c1661e46c61e90752c51b4ea6c84dcc/detection); Windows EXE `dc40713b...` is [**`66 / 69` clean on VirusTotal**](https://www.virustotal.com/gui/file/dc40713b233d99e45f5504303e1be108d74fe31463686fb2fbb9a2c793ec7c61/detection) (Microsoft Defender clean; submitted to [WDSI `70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203) for formal review; prior `v0.9.6-beta` [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) cleared `Not malware`).
 
 **Install cross-platform via [PyPI](https://pypi.org/project/omniscreen-agent/) (Windows, macOS & Linux):**
 ```bash
@@ -169,6 +169,10 @@ omniscreen --hub-url http://<SERVER_LAN_IP>:8765
 - **Host-Locked Administration:** Destructive API routes (device removal, database purge, TV scans, hub shutdown) are cryptographically restricted to `127.0.0.1` with strict CORS enforcement.
 - **Full Data Portability:** Download your entire cross-device session history in RFC 4180 CSV or structured JSON anytime via the dashboard or `/api/export`.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/aditya8242/omniscreen-agent/master/website/tv-monitor-preview.png" alt="OmniScreen Connected Devices showing Android Phone, Samsung Smart TV streaming status, and Windows PC together" width="440" />
+</p>
+
 ---
 
 ## Quick Setup (2 Minutes)
@@ -176,7 +180,7 @@ omniscreen --hub-url http://<SERVER_LAN_IP>:8765
 ### 1. Windows Setup
 1. **Via Scoop:** `scoop bucket add omniscreen https://github.com/aditya8242/scoop-omniscreen && scoop install omniscreen`
 2. **Or Portable ZIP:** Extract `OmniScreen-Windows-Beta.zip` keeping the folder structure intact (`OmniScreen\OmniScreen.exe` alongside `_internal\`), then double-click `OmniScreen\OmniScreen.exe`.
-3. On first launch, Windows SmartScreen may show an unknown publisher prompt (unsigned open-source beta; Microsoft Defender WDSI [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) cleared as Not malware). Click **More info &rarr; Run anyway**.
+3. On first launch, Windows SmartScreen may show an unknown publisher prompt (unsigned open-source beta; `v0.9.7-beta` submitted to WDSI [`70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203), prior `v0.9.6-beta` [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) cleared Not malware). Click **More info &rarr; Run anyway**.
 4. OmniScreen opens the Reality Hub dashboard and docks quietly into your Windows System Tray (next to your taskbar clock).
 
 #### Clean Removal (Windows)
@@ -251,8 +255,8 @@ $$\text{Attention Fragmentation Index} = \frac{\sum_{i=1}^{n} \text{Duration}(I_
 
 Every binary distributed in releases is cryptographically hashed and scanned across independent antivirus engines:
 
-- **Android APK:** 0/67 Detections on VirusTotal (100% clean).
-- **Windows Executable:** Microsoft Defender WDSI Cleared (`Not malware`, ID `2ffb0cbe`) and 68/70 Clean on VirusTotal (2 minor heuristic flags on unsigned PyInstaller binary).
+- **Android APK (`v0.9.7-beta`):** 0/67 Detections on VirusTotal (100% clean).
+- **Windows Executable (`v0.9.7-beta`):** 66/69 Clean on VirusTotal (Microsoft Defender clean; submitted to WDSI [`70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203); prior `v0.9.6-beta` cleared `Not malware` under [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0)).
 - **Source Code Integrity:** Reviewable by anyone under the GNU General Public License v3.0.
 
 ---
