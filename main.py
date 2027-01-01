@@ -317,9 +317,18 @@ def main():
         _safe_print(app.version)
         return
     if "--check" in sys.argv:
+        port_in_use = is_port_in_use(port)
+        if "--json" in sys.argv:
+            _safe_print(json.dumps({
+                "version": app.version,
+                "data_dir": str(get_user_data_dir()),
+                "port": port,
+                "port_in_use": port_in_use,
+            }))
+            return
         _safe_print(f"OmniScreen version: {app.version}")
         _safe_print(f"Data directory: {get_user_data_dir()}")
-        status = "in use" if is_port_in_use(port) else "free"
+        status = "in use" if port_in_use else "free"
         _safe_print(f"Port {port}: {status}")
         return
     if "--uninstall" in sys.argv:

@@ -1,3 +1,4 @@
+import json
 import sys
 
 import pytest
@@ -49,9 +50,29 @@ def test_check_reports_local_diagnostics(monkeypatch, capsys, tmp_path, in_use, 
     assert f"Port 8765: {status}" in output
 
 
-@pytest.mark.parametrize("flag", ["--version", "--check"])
-def test_diagnostic_flags_accept_no_stdout(monkeypatch, tmp_path, flag):
-    monkeypatch.setattr(sys, "argv", ["main.py", flag])
+@pytest.mark.parametrize("in_use", [False, True])
+def test_check_json_reports_structured_diagnostics(monkeypatch, capsys, tmp_path, in_use):
+    def check_port(port):
+        assert port == 8765
+        return in_use
+
+    monkeypatch.setattr(sys, "argv", ["main.py", "--check", "--json"])
+    monkeypatch.setattr(main, "get_user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(main, "is_port_in_use", check_port)
+    main.main()
+    output = capsys.readouterr().out
+    assert len(output.strip().splitlines()) == 1
+    assert json.loads(output) == {
+        "version": main.app.version,
+        "data_dir": str(tmp_path),
+        "port": 8765,
+        "port_in_use": in_use,
+    }
+
+
+@pytest.mark.parametrize("args", [["--version"], ["--check"], ["--check", "--json"]])
+def test_diagnostic_flags_accept_no_stdout(monkeypatch, tmp_path, args):
+    monkeypatch.setattr(sys, "argv", ["main.py", *args])
     monkeypatch.setattr(sys, "stdout", None)
     monkeypatch.setattr(main, "get_user_data_dir", lambda: tmp_path)
     monkeypatch.setattr(main, "is_port_in_use", lambda _: False)
