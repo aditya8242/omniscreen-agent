@@ -55,7 +55,7 @@
 pipx install omniscreen-agent && omniscreen
 ```
 
-**Windows ([Winget](https://github.com/microsoft/winget-pkgs/pull/484718) / [Scoop](https://scoop.sh)) or [Direct ZIP + Signed Android APK](#downloads-public-beta-v096):**
+**Windows ([Winget](https://github.com/microsoft/winget-pkgs/pull/484718) / [Scoop](https://scoop.sh)) or [Direct ZIP + Signed Android APK](#downloads-public-beta-v097):**
 ```powershell
 winget install omniscreen
 ```
@@ -95,18 +95,19 @@ All computed on your local machine. No cloud accounts. No external telemetry. No
 
 ---
 
-## Downloads (Public Beta v0.9.6)
+## Downloads (Public Beta v0.9.7)
 
 Pre-compiled standalone binaries are available directly on the [**Latest GitHub Release**](https://github.com/aditya8242/omniscreen-agent/releases/latest) or on our [**Official Website**](https://getomniscreen.vercel.app):
 
 | Platform | Download Link | Type | Notes |
 | :--- | :--- | :--- | :--- |
-| **Windows 10 / 11** | [**OmniScreen-Windows-Beta.zip**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreen-Windows-Beta.zip) | Portable ZIP (`--onedir`) | Weekly Report + Sunday Tray alert, Focus Score in Tray, CSV BOM/filter safety, keyboard shortcuts, 3m idle + sleep clamp |
-| **Windows / macOS / Linux** | [**`omniscreen-agent` on PyPI**](https://pypi.org/project/omniscreen-agent/) | `pipx install` / `pip` | Runs `omniscreen` CLI + Reality Hub + native Windows/macOS/Linux OS foreground sensors (`Python 3.11+`) |
-| **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | Background Wi-Fi auto-sync (`JobScheduler`), 1-tap `Share Reality Card`, Sunday Weekly Report, 4x2 Widget |
-| **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests (`1ce147d1...` EXE, `d2c27b04...` APK) |
+| **Windows 10 / 11** | [**OmniScreen-Windows-Beta.zip**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreen-Windows-Beta.zip) | Portable ZIP (`--onedir`) | Floating mini-widget, centered launch window, Sunday 8 AM Tray alert, `--hub-url` forwarding, CSV/JSON filters |
+| **Windows / macOS / Linux** | [**`omniscreen-agent` on PyPI**](https://pypi.org/project/omniscreen-agent/) | `pipx install` / `pip` | Runs `omniscreen` CLI + Reality Hub + native Windows/macOS/Linux sensors (`Python 3.11+`) or `--hub-url` |
+| **Docker (Self-Hosted)** | [**`Dockerfile` + `docker-compose.yml`**](https://github.com/aditya8242/omniscreen-agent/blob/master/docker-compose.yml) | Container (`--hub-only`) | 24/7 LAN Reality Hub on port `8765` with persistent SQLite `/data` volume |
+| **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | LAN auto-rediscovery, widget Wi-Fi refresh, 6-day backfill, Sunday 8 AM alert + reboot recovery |
+| **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests (`dc40713b...` EXE) |
 
-> **Binary Verification (`v0.9.6-beta`):** Signed APK (`d2c27b04...`) is [**`0 / 67` clean on VirusTotal**](https://www.virustotal.com/gui/file/d2c27b04c15bffb2a4cb96138ad2900eb1d2b5e04a728add89fd2b366e158b46/detection); Windows EXE (`1ce147d1...`) is [**`68 / 70` clean on VirusTotal**](https://www.virustotal.com/gui/file/1ce147d163fbecb5eae6458435c033a4f72857b190901515bd7be5a77ff4d260/detection) and [**cleared by Microsoft Defender WDSI**](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) (`Not malware`, ID `2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0`). Verify downloads against [`checksums.txt`](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt).
+> **Binary Verification:** Verify downloaded binaries directly against [`checksums.txt`](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt). Windows build `dc40713b...` ([VirusTotal lookup](https://www.virustotal.com/gui/file/dc40713b233d99e45f5504303e1be108d74fe31463686fb2fbb9a2c793ec7c61/detection)); prior `v0.9.6-beta` EXE was [**cleared by Microsoft Defender WDSI**](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) (`Not malware`, ID `2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0`).
 
 **Install cross-platform via [PyPI](https://pypi.org/project/omniscreen-agent/) (Windows, macOS & Linux):**
 ```bash

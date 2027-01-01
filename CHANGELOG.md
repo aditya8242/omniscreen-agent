@@ -2,7 +2,7 @@
 
 All notable changes to OmniScreen are documented in this file.
 
-## Unreleased
+## v0.9.7-beta (2027-01-01)
 
 ### Added
 - Native Linux (`agents/linux_agent.py`: X11 `xdotool`/`xprop`, Wayland `swaymsg`/`hyprctl`/`gdbus`, idle and lock detection) and macOS (`agents/macos_agent.py`: `AppKit`/`osascript` + `ioreg` idle/lock) foreground agents with shared `BaseDesktopScreenAgent` and automatic OS routing in `main.py` (`#36`).
@@ -11,11 +11,17 @@ All notable changes to OmniScreen are documented in this file.
 - Optional case-insensitive `category` and `limit` filters on `GET /api/apps` while preserving full-day share denominators (`#60`, `@hdphuc201`).
 - Optional case-insensitive `category` query filter (`Focus`, `Leisure`, `Other`) on `GET /api/export` across CSV and JSON outputs (`#62`, `@hdphuc201`).
 - Dashboard Export filter modal allowing date-range (`Selected day`, `7 days`, `30 days`, `All time`) and category selection directly before downloading CSV/JSON (`#64`, `@flaviomartil`).
-- Python packaging metadata (`pyproject.toml` with `omniscreen` console entry point and `site-packages` user-data/asset path resolution in `hub/paths.py`) for `pip` / `pipx` and upcoming PyPI distribution.
+- Python packaging (`pyproject.toml` -> `omniscreen-agent` on PyPI, `omniscreen` CLI entry point, and `site-packages` user-data/asset path resolution in `hub/paths.py`).
+- Self-hosted headless Docker Hub (`Dockerfile`, `docker-compose.yml`, `--hub-only`, `OMNISCREEN_DATA_DIR`, `OMNISCREEN_LAN_IP`) and remote desktop usage forwarding (`--hub-url`).
 - Automatic PC Hub LAN re-discovery fallback on manual `Sync to PC Now` and background Wi-Fi `AutoSyncJobService` in Android when the PC's DHCP IP rotates (`HubSyncWorker.syncWithHubOrRediscover`).
 - Android 4x2 Home Screen Widget `Refresh` pill now triggers a background Wi-Fi PC sync via `goAsync()` alongside immediate local usage updates (`OmniScreenWidgetProvider.kt`).
 - Automatic chronological 6-day missed-day Android backfill (`HubSyncWorker.syncWithHub`) so weekend/travel/late-night phone usage fills the 7-day trend and Weekly Report once back on Wi-Fi.
-- Optional opt-in Desktop Floating Mini-Widget (`hub/widget.py`), toggleable via **Show Floating Widget** in the System Tray menu, displaying live combined screen time, overlap, and Focus Score in a draggable Obsidian pill.
+- Optional opt-in Desktop Floating Mini-Widget (`hub/widget.py`), toggleable via **Show Floating Widget** in the System Tray menu or Dashboard pill, plus standardized centered desktop launch geometry (`main.py`).
+- F-Droid / IzzyOnDroid Fastlane `phoneScreenshots/` (`1.jpg`–`3.jpg`), pinned Gradle `8.2` `distributionSha256Sum`, `README.md` live demo walkthrough (`website/demo.gif`), `CONTRIBUTING.md` Code Map, and Winget publishing (`winget install omniscreen`, `microsoft/winget-pkgs#484718`).
+
+### Changed
+- Shifted Sunday Weekly Report notifications to `08:00` local time across Windows Tray (`hub/tray.py`) and Android (`WeeklyReportHelper.kt` with fair `elapsedTodayMs` prior-week comparison and `BootReceiver` reboot persistence).
+- Removed tracked release binaries from git (`website/downloads/` ZIP/APK) with Vercel `307` redirects to GitHub Releases.
 
 ## v0.9.6-beta (2026-12-28)
 

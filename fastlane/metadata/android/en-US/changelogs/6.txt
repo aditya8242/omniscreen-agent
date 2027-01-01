@@ -1,0 +1,4 @@
+- Added automatic PC Hub LAN rediscovery when DHCP IP changes during manual and Wi-Fi auto-sync
+- Added background Wi-Fi sync to the 4x2 Home Screen Widget Refresh button
+- Added chronological 6-day missed-day backfill so offline/weekend phone usage syncs once back on Wi-Fi
+- Moved Sunday Weekly Report alerts to 08:00 local time and added BootReceiver alarm persistence across reboots
