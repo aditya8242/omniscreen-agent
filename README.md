@@ -107,7 +107,7 @@ Pre-compiled standalone binaries are available directly on the [**Latest GitHub 
 | **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | Unified Android TV mode, on-demand Hotspot/PC-off `Track TV Session`, LAN auto-rediscovery, 6-day backfill |
 | **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests (`90d440ea...` EXE, `2f19fc89...` APK) |
 
-> **Binary Verification (`v0.9.8-beta`):** Verify downloads against [`checksums.txt`](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt). Signed APK `2f19fc89...` is [**`0 / 67` clean on VirusTotal**](https://www.virustotal.com/gui/file/2f19fc89b8119c7bc78b75b7606c3cc896fb25a0afa0893457527a94dc3c5797/detection); CI-built Windows EXE `90d440ea...` is [**`66 / 70` clean on VirusTotal**](https://www.virustotal.com/gui/file/90d440ea0371c61eecad456b8ce171893c49f73c7251f6014d2d5bc5a1ab8952/detection) (prior `v0.9.7-beta` WDSI [`70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203) pending; `v0.9.6-beta` [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) cleared `Not malware`).
+> **Binary Verification (`v0.9.8-beta`):** Verify downloads against [`checksums.txt`](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt). Signed APK `2f19fc89...` is [**`0 / 67` clean on VirusTotal**](https://www.virustotal.com/gui/file/2f19fc89b8119c7bc78b75b7606c3cc896fb25a0afa0893457527a94dc3c5797/detection); CI-built Windows EXE `90d440ea...` is [**`66 / 70` clean on VirusTotal**](https://www.virustotal.com/gui/file/90d440ea0371c61eecad456b8ce171893c49f73c7251f6014d2d5bc5a1ab8952/detection) (prior `v0.9.7-beta` [`70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203) completed: `No malware detected`; `v0.9.6-beta` [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) cleared `Not malware`).
 
 **Install cross-platform via [PyPI](https://pypi.org/project/omniscreen-agent/) (Windows, macOS & Linux):**
 ```bash
@@ -256,7 +256,7 @@ $$\text{Attention Fragmentation Index} = \frac{\sum_{i=1}^{n} \text{Duration}(I_
 Every binary distributed in releases is cryptographically hashed and scanned across independent antivirus engines:
 
 - **Android APK (`v0.9.8-beta`):** 0/67 Detections on VirusTotal (100% clean, `2f19fc89...`).
-- **Windows Executable (`v0.9.8-beta`):** 66/70 Clean on VirusTotal (`90d440ea...`; prior `v0.9.6-beta` cleared `Not malware` under [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0), `v0.9.7-beta` [`70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203) pending).
+- **Windows Executable (`v0.9.8-beta`):** 66/70 Clean on VirusTotal (`90d440ea...`; prior `v0.9.6-beta` cleared `Not malware` under [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0), `v0.9.7-beta` [`70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203) completed: `No malware detected`).
 - **Source Code Integrity:** Reviewable by anyone under the GNU General Public License v3.0.
 
 ---

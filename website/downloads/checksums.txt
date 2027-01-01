@@ -11,5 +11,5 @@
 # Windows EXE VirusTotal (66/70 Clean): https://www.virustotal.com/gui/file/90d440ea0371c61eecad456b8ce171893c49f73c7251f6014d2d5bc5a1ab8952/detection
 # Android APK VirusTotal (67/67 Clean): https://www.virustotal.com/gui/file/2f19fc89b8119c7bc78b75b7606c3cc896fb25a0afa0893457527a94dc3c5797/detection
 # Prior Microsoft WDSI History:
-#   v0.9.7-beta submitted: https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203
+#   v0.9.7-beta completed (No malware detected): https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203
 #   v0.9.6-beta cleared (Not malware): https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0
