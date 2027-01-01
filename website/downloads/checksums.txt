@@ -1,14 +1,15 @@
-# OmniScreen Public Beta v0.9.7-beta - SHA-256 Checksums
-# Generated: 2027-01-01
+# OmniScreen Public Beta v0.9.8-beta - SHA-256 Checksums
+# Generated: 2027-01-01 (Automated CI Release Build)
 # Verify on Windows PowerShell: Get-FileHash <filename> -Algorithm SHA256
 # Verify on Linux/macOS:       sha256sum -c checksums.txt
 
-ce5737593a582311f76d464722c45bad1df6e7850f3ed1793735b8afee8864fd  OmniScreen-Windows-Beta.zip
-dc40713b233d99e45f5504303e1be108d74fe31463686fb2fbb9a2c793ec7c61  OmniScreen/OmniScreen.exe
-86b20e94c165459d44aa479bb5e9f8b36c1661e46c61e90752c51b4ea6c84dcc  OmniScreenAgent-release.apk
+00378571cd33ef568e6b219536a4f676566f06cc37f67dd3581ab04738a73230  OmniScreen-Windows-Beta.zip
+90d440ea0371c61eecad456b8ce171893c49f73c7251f6014d2d5bc5a1ab8952  OmniScreen/OmniScreen.exe
+2f19fc89b8119c7bc78b75b7606c3cc896fb25a0afa0893457527a94dc3c5797  OmniScreenAgent-release.apk
 
-# Independent Verification Links (v0.9.7-beta)
-# Windows EXE VirusTotal (66/69 Clean): https://www.virustotal.com/gui/file/dc40713b233d99e45f5504303e1be108d74fe31463686fb2fbb9a2c793ec7c61/detection
-# Android APK VirusTotal (0/67 Clean):  https://www.virustotal.com/gui/file/86b20e94c165459d44aa479bb5e9f8b36c1661e46c61e90752c51b4ea6c84dcc/detection
-# Microsoft WDSI Submitted (v0.9.7-beta): https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203
-# Prior WDSI Cleared (v0.9.6-beta, Not malware): https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0
+# Independent Verification Links (v0.9.8-beta)
+# Windows EXE VirusTotal (66/70 Clean): https://www.virustotal.com/gui/file/90d440ea0371c61eecad456b8ce171893c49f73c7251f6014d2d5bc5a1ab8952/detection
+# Android APK VirusTotal (67/67 Clean): https://www.virustotal.com/gui/file/2f19fc89b8119c7bc78b75b7606c3cc896fb25a0afa0893457527a94dc3c5797/detection
+# Prior Microsoft WDSI History:
+#   v0.9.7-beta submitted: https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203
+#   v0.9.6-beta cleared (Not malware): https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0

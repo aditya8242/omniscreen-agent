@@ -55,7 +55,7 @@
 pipx install omniscreen-agent && omniscreen
 ```
 
-**Windows ([Winget](https://github.com/microsoft/winget-pkgs/pull/484718) / [Scoop](https://scoop.sh)) or [Direct ZIP + Signed Android APK](#downloads-public-beta-v097):**
+**Windows ([Winget](https://github.com/microsoft/winget-pkgs/pull/484718) / [Scoop](https://scoop.sh)) or [Direct ZIP + Signed Android APK](#downloads-public-beta-v098):**
 ```powershell
 winget install omniscreen
 ```
@@ -95,19 +95,19 @@ All computed on your local machine. No cloud accounts. No external telemetry. No
 
 ---
 
-## Downloads (Public Beta v0.9.7)
+## Downloads (Public Beta v0.9.8)
 
 Pre-compiled standalone binaries are available directly on the [**Latest GitHub Release**](https://github.com/aditya8242/omniscreen-agent/releases/latest) or on our [**Official Website**](https://getomniscreen.vercel.app):
 
 | Platform | Download Link | Type | Notes |
 | :--- | :--- | :--- | :--- |
-| **Windows 10 / 11** | [**OmniScreen-Windows-Beta.zip**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreen-Windows-Beta.zip) | Portable ZIP (`--onedir`) | Floating mini-widget, centered launch window, Sunday 8 AM Tray alert, `--hub-url` forwarding, CSV/JSON filters |
+| **Windows 10 / 11** | [**OmniScreen-Windows-Beta.zip**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreen-Windows-Beta.zip) | Portable ZIP (`--onedir`) | Samsung/Roku `PowerState` standby filter, Floating mini-widget, Sunday 8 AM alerts, `--hub-url`, CSV/JSON filters |
 | **Windows / macOS / Linux** | [**`omniscreen-agent` on PyPI**](https://pypi.org/project/omniscreen-agent/) | `pipx install` / `pip` | Runs `omniscreen` CLI + Reality Hub + native Windows/macOS/Linux sensors (`Python 3.11+`) or `--hub-url` |
 | **Docker (Self-Hosted)** | [**`Dockerfile` + `docker-compose.yml`**](https://github.com/aditya8242/omniscreen-agent/blob/master/docker-compose.yml) | Container (`--hub-only`) | 24/7 LAN Reality Hub on port `8765` with persistent SQLite `/data` volume |
-| **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | LAN auto-rediscovery, widget Wi-Fi refresh, 6-day backfill, Sunday 8 AM alert + reboot recovery |
-| **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests (`dc40713b...` EXE, `86b20e94...` APK) |
+| **Android 8.0 – 15** | [**OmniScreenAgent-release.apk**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/OmniScreenAgent-release.apk) | Signed APK | Unified Android TV mode, on-demand Hotspot/PC-off `Track TV Session`, LAN auto-rediscovery, 6-day backfill |
+| **Checksums** | [**checksums.txt**](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt) | SHA-256 | Cryptographic integrity digests (`90d440ea...` EXE, `2f19fc89...` APK) |
 
-> **Binary Verification (`v0.9.7-beta`):** Verify downloads against [`checksums.txt`](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt). Signed APK `86b20e94...` is [**`0 / 67` clean on VirusTotal**](https://www.virustotal.com/gui/file/86b20e94c165459d44aa479bb5e9f8b36c1661e46c61e90752c51b4ea6c84dcc/detection); Windows EXE `dc40713b...` is [**`66 / 69` clean on VirusTotal**](https://www.virustotal.com/gui/file/dc40713b233d99e45f5504303e1be108d74fe31463686fb2fbb9a2c793ec7c61/detection) (Microsoft Defender clean; submitted to [WDSI `70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203) for formal review; prior `v0.9.6-beta` [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) cleared `Not malware`).
+> **Binary Verification (`v0.9.8-beta`):** Verify downloads against [`checksums.txt`](https://github.com/aditya8242/omniscreen-agent/releases/latest/download/checksums.txt). Signed APK `2f19fc89...` is [**`0 / 67` clean on VirusTotal**](https://www.virustotal.com/gui/file/2f19fc89b8119c7bc78b75b7606c3cc896fb25a0afa0893457527a94dc3c5797/detection); CI-built Windows EXE `90d440ea...` is [**`66 / 70` clean on VirusTotal**](https://www.virustotal.com/gui/file/90d440ea0371c61eecad456b8ce171893c49f73c7251f6014d2d5bc5a1ab8952/detection) (prior `v0.9.7-beta` WDSI [`70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203) pending; `v0.9.6-beta` [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0) cleared `Not malware`).
 
 **Install cross-platform via [PyPI](https://pypi.org/project/omniscreen-agent/) (Windows, macOS & Linux):**
 ```bash
@@ -255,8 +255,8 @@ $$\text{Attention Fragmentation Index} = \frac{\sum_{i=1}^{n} \text{Duration}(I_
 
 Every binary distributed in releases is cryptographically hashed and scanned across independent antivirus engines:
 
-- **Android APK (`v0.9.7-beta`):** 0/67 Detections on VirusTotal (100% clean).
-- **Windows Executable (`v0.9.7-beta`):** 66/69 Clean on VirusTotal (Microsoft Defender clean; submitted to WDSI [`70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203); prior `v0.9.6-beta` cleared `Not malware` under [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0)).
+- **Android APK (`v0.9.8-beta`):** 0/67 Detections on VirusTotal (100% clean, `2f19fc89...`).
+- **Windows Executable (`v0.9.8-beta`):** 66/70 Clean on VirusTotal (`90d440ea...`; prior `v0.9.6-beta` cleared `Not malware` under [`2ffb0cbe`](https://www.microsoft.com/en-us/wdsi/submission/2ffb0cbe-3c70-4d10-b5e2-d5dadf1c0fa0), `v0.9.7-beta` [`70d1858b`](https://www.microsoft.com/en-us/wdsi/submission/70d1858b-1afd-4fae-8ca3-ddd9720e1203) pending).
 - **Source Code Integrity:** Reviewable by anyone under the GNU General Public License v3.0.
 
 ---
