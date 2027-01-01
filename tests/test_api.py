@@ -530,6 +530,92 @@ def test_api_history_and_date_navigation_components(client):
     assert "loadHistoryTrend" in dash_html
 
 
+def test_api_history_csv_matches_daily_json_without_raw_sessions(client):
+    """CSV is a projection of the same daily union metrics, not raw sessions."""
+    from datetime import datetime, timedelta
+
+    day1 = datetime(2026, 11, 18, 10, 0)
+    day2 = day1 + timedelta(days=1)
+    for device, kind, sessions in (
+        ("hist_csv_pc", "pc", [
+            {"start_ts": day1.timestamp(), "end_ts": day1.timestamp() + 7200, "app_name": "Private PC App"},
+            {"start_ts": day2.timestamp(), "end_ts": day2.timestamp() + 3600, "app_name": "Private PC App"},
+        ]),
+        ("hist_csv_phone", "android", [
+            {"start_ts": day1.timestamp(), "end_ts": day1.timestamp() + 3600, "app_name": "Private Phone App"},
+        ]),
+    ):
+        assert client.post("/api/sync", json={
+            "device_id": device, "device_name": "Synthetic " + device,
+            "device_type": kind, "sessions": sessions,
+        }).status_code == 200
+
+    end_date = day2.strftime("%Y-%m-%d")
+    params = {"days": 3, "end_date": end_date}
+    original = client.get("/api/history", params=params)
+    explicit = client.get("/api/history", params={**params, "format": "json"})
+    assert original.status_code == explicit.status_code == 200
+    assert explicit.json() == original.json()
+
+    response = client.get("/api/history", params={**params, "format": "csv"})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/csv; charset=utf-8"
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["content-disposition"] == (
+        'attachment; filename="omniscreen_history_2026-11-17_to_2026-11-19.csv"'
+    )
+    assert response.content.startswith(b"\xef\xbb\xbf")
+    assert b"\r\n" in response.content
+    reader = csv.DictReader(io.StringIO(response.content.decode("utf-8-sig")))
+    assert reader.fieldnames == [
+        "date", "weekday", "true_exposure_seconds", "true_exposure_formatted",
+        "raw_total_seconds", "second_screening_seconds", "ssi_percent",
+        "focus_score_percent", "device_count",
+    ]
+    rows = list(reader)
+    assert len(rows) == 3
+    assert rows == [
+        {field: str(day[field]) for field in reader.fieldnames}
+        for day in original.json()["history"]
+    ]
+    assert [float(row["true_exposure_seconds"]) for row in rows] == [0, 7200, 3600]
+    assert [float(row["raw_total_seconds"]) for row in rows] == [0, 10800, 3600]
+    assert [float(row["second_screening_seconds"]) for row in rows] == [0, 3600, 0]
+    assert [int(row["device_count"]) for row in rows] == [0, 2, 1]
+    assert "Private PC App" not in response.text
+    assert "hist_csv_phone" not in response.text
+
+
+@pytest.mark.parametrize("days", [1, 30])
+def test_api_history_csv_empty_days_and_window_limits(client, days):
+    from datetime import datetime, timedelta
+
+    end = "2026-11-19"
+    response = client.get("/api/history", params={
+        "days": days, "end_date": end, "format": "csv",
+    })
+    assert response.status_code == 200
+    rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
+    assert len(rows) == days
+    assert rows[-1]["date"] == end
+    assert rows[0]["date"] == (
+        datetime.strptime(end, "%Y-%m-%d") - timedelta(days=days - 1)
+    ).strftime("%Y-%m-%d")
+    assert all(float(row["true_exposure_seconds"]) == 0 for row in rows)
+    assert all(int(row["device_count"]) == 0 for row in rows)
+
+
+@pytest.mark.parametrize("params,status", [
+    ({"format": "xml"}, 422),
+    ({"format": "csv", "days": 0}, 422),
+    ({"format": "csv", "days": 31}, 422),
+    ({"format": "csv", "end_date": "2026-02-31"}, 400),
+    ({"format": "csv", "end_date": "not-a-date"}, 422),
+])
+def test_api_history_csv_invalid_requests(client, params, status):
+    assert client.get("/api/history", params=params).status_code == status
+
+
 def test_api_overlap_timeline_payload_and_ui(client):
     """Verify /api/reality returns structured 24h timeline swimlanes and dashboard renders them."""
     from datetime import datetime
