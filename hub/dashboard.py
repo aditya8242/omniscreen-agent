@@ -88,6 +88,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       gap: 10px;
     }
 
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .brand-icon {
       width: 32px;
       height: 32px;
@@ -1249,6 +1255,33 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       border-color: rgba(255, 255, 255, 0.24);
     }
 
+    /* Wrap through 489px: a single row clips the status pill on wider phones, including 428-430px. */
+    @media (max-width: 489px) {
+      .nav-bar {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .nav-brand {
+        min-width: 0;
+      }
+      .nav-title {
+        font-size: 16px;
+      }
+      .nav-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .nav-btn-share {
+        padding: 5px 10px;
+      }
+      .live-status-pill {
+        padding: 5px 9px;
+      }
+    }
+
     .modal-btn-secondary {
       background: #2C2C34;
       border-color: rgba(255, 255, 255, 0.12);
@@ -1629,7 +1662,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
         <div class="nav-title">OmniScreen Reality</div>
       </div>
-      <div style="display: flex; align-items: center; gap: 8px;">
+      <div class="nav-actions">
         <button id="btnGoalSettings" class="nav-btn-share" onclick="openSettingsModal()" title="Daily exposure goal and alert settings">Goal</button>
         <button class="nav-btn-share" onclick="openRealityCardModal()" title="Export shareable Daily Reality Card">Share Card</button>
         <div id="hubStatusPill" class="live-status-pill">

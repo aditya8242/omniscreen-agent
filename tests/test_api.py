@@ -7,6 +7,27 @@ from fastapi.testclient import TestClient
 from hub.server import app
 from hub.database import init_db
 
+
+def _css_block(html, media_at):
+    open_at = html.index("{", media_at)
+    depth = 0
+    for index in range(open_at, len(html)):
+        if html[index] == "{":
+            depth += 1
+        elif html[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return html[open_at + 1:index]
+    raise AssertionError("narrow-viewport media query is not closed")
+
+
+def _css_rule(block, selector):
+    start = block.index(selector)
+    open_at = block.index("{", start)
+    close_at = block.index("}", open_at)
+    return block[open_at + 1:close_at]
+
+
 @pytest.fixture(autouse=True)
 def isolated_test_db(monkeypatch):
     fd, path = tempfile.mkstemp(suffix=".db")
@@ -36,6 +57,24 @@ def test_api_dashboard_and_qr(client):
     assert res_dash.status_code == 200
     assert "OmniScreen Reality" in res_dash.text
     assert "Combined Screen Time" in res_dash.text
+    assert 'class="nav-actions"' in res_dash.text
+    assert 'id="btnGoalSettings"' in res_dash.text
+    assert "Share Card" in res_dash.text
+    assert 'id="hubStatusPill"' in res_dash.text
+    assert 'class="nav-title"' in res_dash.text
+
+    html = res_dash.text
+    media_at = html.index("@media (max-width: 489px)")
+    # Compact title and padding only win when this query follows the base rules.
+    assert html.index(".nav-title {") < media_at
+    assert html.index(".live-status-pill {") < media_at
+    assert html.index(".nav-btn-share {") < media_at
+    narrow = _css_block(html, media_at)
+    nav_bar = _css_rule(narrow, ".nav-bar")
+    nav_actions = _css_rule(narrow, ".nav-actions")
+    # Without the wrap, Goal and Share Card stay on the title row and overlap it.
+    assert "flex-wrap: wrap" in nav_bar
+    assert "width: 100%" in nav_actions
 
     # Test Local QR Code generation
     res_qr = client.get("/api/qr")
